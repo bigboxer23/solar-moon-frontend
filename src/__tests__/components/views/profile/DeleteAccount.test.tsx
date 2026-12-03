@@ -1,6 +1,5 @@
 import { useAuthenticator } from '@aws-amplify/ui-react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import React from 'react';
 import { useNavigate } from 'react-router';
 import { vi } from 'vitest';
 
