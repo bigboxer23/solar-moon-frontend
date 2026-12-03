@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import Dropdown, {
   ControlledDropdown,
 } from '../../../components/common/Dropdown';
+import { mockController } from '../../testUtils';
 
 // Mock react-hook-form
 vi.mock('react-hook-form', () => ({
@@ -237,12 +238,15 @@ describe('ControlledDropdown', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useController.mockReturnValue({
-      field: {
+    vi.mocked(useController).mockReturnValue(
+      mockController({
         onChange: vi.fn(),
+        onBlur: vi.fn(),
         value: mockOptions[0],
-      },
-    });
+        name: 'test-controlled-dropdown',
+        ref: vi.fn(),
+      }),
+    );
   });
 
   test('renders controlled dropdown', () => {
@@ -276,12 +280,12 @@ describe('ControlledDropdown', () => {
 
   test('passes field.onChange to Dropdown', () => {
     const mockFieldOnChange = vi.fn();
-    useController.mockReturnValue({
-      field: {
+    vi.mocked(useController).mockReturnValue(
+      mockController({
         onChange: mockFieldOnChange,
         value: mockOptions[0],
-      },
-    });
+      }),
+    );
 
     render(
       <ControlledDropdown

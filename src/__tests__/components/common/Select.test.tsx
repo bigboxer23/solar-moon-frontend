@@ -3,6 +3,7 @@ import { Control, useController } from 'react-hook-form';
 import { vi } from 'vitest';
 
 import { ControlledSelect, Select } from '../../../components/common/Select';
+import { mockController } from '../../testUtils';
 
 // Mock react-hook-form
 vi.mock('react-hook-form', () => ({
@@ -263,13 +264,15 @@ describe('ControlledSelect', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useController.mockReturnValue({
-      field: {
+    vi.mocked(useController).mockReturnValue(
+      mockController({
         onChange: vi.fn(),
+        onBlur: vi.fn(),
         value: '1',
         name: 'test-controlled-select',
-      },
-    });
+        ref: vi.fn(),
+      }),
+    );
   });
 
   test('renders controlled select', () => {
@@ -308,9 +311,7 @@ describe('ControlledSelect', () => {
       name: 'controlled-field',
     };
 
-    useController.mockReturnValue({
-      field: mockField,
-    });
+    vi.mocked(useController).mockReturnValue(mockController(mockField));
 
     render(
       <ControlledSelect
@@ -359,13 +360,13 @@ describe('ControlledSelect', () => {
 
   test('handles change events through field.onChange', () => {
     const mockOnChange = vi.fn();
-    useController.mockReturnValue({
-      field: {
+    vi.mocked(useController).mockReturnValue(
+      mockController({
         onChange: mockOnChange,
         value: '1',
         name: 'test-field',
-      },
-    });
+      }),
+    );
 
     render(
       <ControlledSelect

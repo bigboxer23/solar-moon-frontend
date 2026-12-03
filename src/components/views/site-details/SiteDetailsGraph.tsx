@@ -27,7 +27,7 @@ import {
 import { tooltipPlugin } from '../../common/graphPlugins';
 
 interface SiteDetailsGraphProps {
-  graphData: StackedChartDataPoint[];
+  graphData: StackedChartDataPoint[] | undefined;
   devices: Device[];
   graphType: string;
   setGraphType: (type: string) => void;

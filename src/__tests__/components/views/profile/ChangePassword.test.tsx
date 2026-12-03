@@ -89,7 +89,7 @@ describe('ChangePassword', () => {
   });
 
   test('successfully submits form with valid data', async () => {
-    updatePassword.mockResolvedValue();
+    vi.mocked(updatePassword).mockResolvedValue(undefined);
 
     render(<ChangePassword />);
 
@@ -126,7 +126,7 @@ describe('ChangePassword', () => {
 
   test('shows error toast when password update fails', async () => {
     const error = new Error('Update failed');
-    updatePassword.mockRejectedValue(error);
+    vi.mocked(updatePassword).mockRejectedValue(error);
 
     render(<ChangePassword />);
 
@@ -155,7 +155,7 @@ describe('ChangePassword', () => {
   });
 
   test('disables submit button and shows spinner while loading', async () => {
-    updatePassword.mockImplementation(() => new Promise(() => {})); // Never resolves
+    vi.mocked(updatePassword).mockImplementation(() => new Promise(() => {})); // Never resolves
 
     render(<ChangePassword />);
 

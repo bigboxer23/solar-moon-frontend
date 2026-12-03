@@ -43,7 +43,7 @@ describe('Dashboard', () => {
     delete process.env.VITE_ACCESS_CODE;
 
     // Default mock: no unlock code stored
-    useStickyState.mockReturnValue([null, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([null, vi.fn()]);
   });
 
   afterEach(() => {
@@ -68,7 +68,7 @@ describe('Dashboard', () => {
 
   test('does not redirect when no access code is required', () => {
     // No REACT_APP_ACCESS_CODE environment variable
-    useStickyState.mockReturnValue([null, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([null, vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -78,7 +78,7 @@ describe('Dashboard', () => {
 
   test('does not redirect when access code matches unlocked code', () => {
     process.env.VITE_ACCESS_CODE = 'secret123';
-    useStickyState.mockReturnValue(['secret123', vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue(['secret123', vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -88,7 +88,7 @@ describe('Dashboard', () => {
 
   test('redirects to /lock when access code is required but not unlocked', () => {
     process.env.VITE_ACCESS_CODE = 'secret123';
-    useStickyState.mockReturnValue([null, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([null, vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -97,7 +97,7 @@ describe('Dashboard', () => {
 
   test('redirects to /lock when access code does not match unlocked code', () => {
     process.env.VITE_ACCESS_CODE = 'secret123';
-    useStickyState.mockReturnValue(['wrongcode', vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue(['wrongcode', vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -112,7 +112,7 @@ describe('Dashboard', () => {
 
   test('handles empty string access code', () => {
     process.env.VITE_ACCESS_CODE = '';
-    useStickyState.mockReturnValue([null, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([null, vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -131,7 +131,7 @@ describe('Dashboard', () => {
   test('redirect logic runs on component mount', () => {
     const originalHref = window.location.href;
     process.env.VITE_ACCESS_CODE = 'test123';
-    useStickyState.mockReturnValue([null, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([null, vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -142,7 +142,7 @@ describe('Dashboard', () => {
 
   test('component still renders even when redirecting', () => {
     process.env.VITE_ACCESS_CODE = 'test123';
-    useStickyState.mockReturnValue([null, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([null, vi.fn()]);
 
     const { container } = render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -155,7 +155,7 @@ describe('Dashboard', () => {
   test('handles special characters in access code', () => {
     const specialCode = 'test@#$%^&*()';
     process.env.VITE_ACCESS_CODE = specialCode;
-    useStickyState.mockReturnValue([specialCode, vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue([specialCode, vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 
@@ -165,7 +165,7 @@ describe('Dashboard', () => {
 
   test('case sensitivity in access code comparison', () => {
     process.env.VITE_ACCESS_CODE = 'Secret123';
-    useStickyState.mockReturnValue(['secret123', vi.fn()]);
+    vi.mocked(useStickyState).mockReturnValue(['secret123', vi.fn()]);
 
     render(<Dashboard setTrialDate={mockSetTrialDate} />);
 

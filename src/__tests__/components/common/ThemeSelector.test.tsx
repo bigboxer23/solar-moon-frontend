@@ -59,12 +59,12 @@ describe('ThemeSelector', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useStickyState.mockReturnValue([null, mockSetActiveTheme]);
-    (document.documentElement.classList.add as vi.Mock).mockClear();
-    (document.documentElement.classList.remove as vi.Mock).mockClear();
+    vi.mocked(useStickyState).mockReturnValue([null, mockSetActiveTheme]);
+    vi.mocked(document.documentElement.classList.add).mockClear();
+    vi.mocked(document.documentElement.classList.remove).mockClear();
 
     // Reset matchMedia to default behavior
-    (window.matchMedia as vi.Mock).mockImplementation((query: string) => ({
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
       matches: false,
       media: query,
       onchange: null,
@@ -103,7 +103,7 @@ describe('ThemeSelector', () => {
   });
 
   test('system theme button is active by default', () => {
-    useStickyState.mockReturnValue([null, mockSetActiveTheme]);
+    vi.mocked(useStickyState).mockReturnValue([null, mockSetActiveTheme]);
     const { container } = render(<ThemeSelector />);
 
     const systemButton = container.querySelector('button'); // First button
@@ -111,7 +111,7 @@ describe('ThemeSelector', () => {
   });
 
   test('light theme button is active when theme is light', () => {
-    useStickyState.mockReturnValue(['light', mockSetActiveTheme]);
+    vi.mocked(useStickyState).mockReturnValue(['light', mockSetActiveTheme]);
     const { container } = render(<ThemeSelector />);
 
     const buttons = container.querySelectorAll('button');
@@ -120,7 +120,7 @@ describe('ThemeSelector', () => {
   });
 
   test('dark theme button is active when theme is dark', () => {
-    useStickyState.mockReturnValue(['dark', mockSetActiveTheme]);
+    vi.mocked(useStickyState).mockReturnValue(['dark', mockSetActiveTheme]);
     const { container } = render(<ThemeSelector />);
 
     const buttons = container.querySelectorAll('button');
@@ -182,7 +182,7 @@ describe('ThemeSelector', () => {
   });
 
   test('adds dark class when system theme matches dark preference', () => {
-    (window.matchMedia as vi.Mock).mockImplementation((query: string) => ({
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
       matches: query === '(prefers-color-scheme: dark)',
       media: query,
       onchange: null,
@@ -204,7 +204,7 @@ describe('ThemeSelector', () => {
   });
 
   test('removes dark class when system theme matches light preference', () => {
-    (window.matchMedia as vi.Mock).mockImplementation((query: string) => ({
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
       matches: false, // Light preference
       media: query,
       onchange: null,
@@ -260,7 +260,7 @@ describe('ThemeSelector', () => {
   });
 
   test('inactive buttons have hover styles', () => {
-    useStickyState.mockReturnValue(['light', mockSetActiveTheme]); // Light is active
+    vi.mocked(useStickyState).mockReturnValue(['light', mockSetActiveTheme]); // Light is active
     const { container } = render(<ThemeSelector />);
 
     const buttons = container.querySelectorAll('button');

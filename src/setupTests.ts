@@ -1,17 +1,19 @@
+/// <reference types="node" />
 import '@testing-library/jest-dom';
 
-import { webcrypto } from 'crypto';
+import { webcrypto } from 'node:crypto';
 // Polyfills for React Router v7
-import { TextDecoder, TextEncoder } from 'util';
+import { TextDecoder, TextEncoder } from 'node:util';
+
 import { vi } from 'vitest';
 
 // Type-safe global assignments
-global.TextEncoder = TextEncoder as typeof global.TextEncoder;
-global.TextDecoder = TextDecoder as typeof global.TextDecoder;
+globalThis.TextEncoder = TextEncoder as typeof globalThis.TextEncoder;
+globalThis.TextDecoder = TextDecoder as typeof globalThis.TextDecoder;
 
 // Polyfill for uuid v13+ (requires Web Crypto API)
-if (!global.crypto) {
-  global.crypto = webcrypto as Crypto;
+if (!globalThis.crypto) {
+  globalThis.crypto = webcrypto as Crypto;
 }
 
 // Mock CSS imports

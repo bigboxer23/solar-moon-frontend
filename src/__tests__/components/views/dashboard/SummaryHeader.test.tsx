@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { useIntl } from 'react-intl';
+import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
 import SummaryHeader from '../../../../components/views/dashboard/SummaryHeader';
@@ -8,6 +9,7 @@ import {
   getPowerScalingInformation,
   roundToDecimals,
 } from '../../../../utils/Utils';
+import { mockIntl } from '../../../testUtils';
 
 interface TippyProps {
   children: ReactNode;
@@ -25,7 +27,7 @@ interface FormattedLabelProps {
 }
 
 interface IntlFormatter {
-  formatNumber: vi.Mock<string, [number]>;
+  formatNumber: Mock<(value: number) => string>;
 }
 
 interface PowerScalingInfo {
@@ -108,12 +110,16 @@ describe('SummaryHeader', () => {
     vi.clearAllMocks();
 
     // Mock useIntl
-    useIntl.mockReturnValue({
-      formatNumber: vi.fn((number: number): string => number.toLocaleString()),
-    });
+    vi.mocked(useIntl).mockReturnValue(
+      mockIntl({
+        formatNumber: vi.fn((number: number): string =>
+          number.toLocaleString(),
+        ),
+      }),
+    );
 
     // Mock getPowerScalingInformation for daily output (larger value)
-    getPowerScalingInformation.mockImplementation(
+    vi.mocked(getPowerScalingInformation).mockImplementation(
       (value: number): PowerScalingInfo => {
         if (value === 25000) {
           return {
@@ -138,11 +144,9 @@ describe('SummaryHeader', () => {
     );
 
     // Mock roundToDecimals
-    roundToDecimals.mockImplementation(
-      (value: number, decimals: number): number => {
-        return Number(value.toFixed(decimals));
-      },
-    );
+    vi.mocked(roundToDecimals).mockImplementation((value, decimals): number => {
+      return Number(Number(value).toFixed(decimals));
+    });
   });
 
   test('renders main container with correct CSS classes', () => {
@@ -304,7 +308,7 @@ describe('SummaryHeader', () => {
   });
 
   test('renders with different power scaling for smaller values', () => {
-    getPowerScalingInformation.mockImplementation(
+    vi.mocked(getPowerScalingInformation).mockImplementation(
       (value: number): PowerScalingInfo => {
         if (value === 500) {
           return {
@@ -340,9 +344,9 @@ describe('SummaryHeader', () => {
     const mockFormatNumber = vi.fn((number: number): string =>
       number.toLocaleString(),
     );
-    useIntl.mockReturnValue({
-      formatNumber: mockFormatNumber,
-    });
+    vi.mocked(useIntl).mockReturnValue(
+      mockIntl({ formatNumber: mockFormatNumber }),
+    );
 
     render(<SummaryHeader dailyAverageOutput={20000} dailyOutput={25000} />);
 

@@ -1,15 +1,16 @@
 import type { Chart, ChartArea, TooltipModel } from 'chart.js';
+import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
 import { tooltipPlugin } from '../../../components/common/graphPlugins';
 
 interface MockCanvasRenderingContext2D {
-  save: vi.Mock;
-  restore: vi.Mock;
-  beginPath: vi.Mock;
-  moveTo: vi.Mock;
-  lineTo: vi.Mock;
-  stroke: vi.Mock;
+  save: Mock;
+  restore: Mock;
+  beginPath: Mock;
+  moveTo: Mock;
+  lineTo: Mock;
+  stroke: Mock;
   strokeStyle: string;
   lineWidth: number;
 }
@@ -18,9 +19,9 @@ interface VerticalLiner {
   draw?: boolean;
 }
 
-interface MockChart extends Partial<Chart> {
+interface MockChart {
   verticalLiner: VerticalLiner;
-  chartArea: ChartArea;
+  chartArea: Pick<ChartArea, 'top' | 'bottom'>;
   ctx: MockCanvasRenderingContext2D;
 }
 
@@ -35,6 +36,13 @@ interface AfterEventArgs {
 interface BeforeTooltipDrawArgs {
   tooltip?: Partial<TooltipModel<'line'>>;
 }
+
+type AfterEventParam = Parameters<
+  NonNullable<typeof tooltipPlugin.afterEvent>
+>[1];
+type BeforeTooltipDrawParam = Parameters<
+  NonNullable<typeof tooltipPlugin.beforeTooltipDraw>
+>[1];
 
 describe('tooltipPlugin', () => {
   let mockChart: MockChart;
@@ -71,11 +79,7 @@ describe('tooltipPlugin', () => {
   });
 
   test('afterInit initializes verticalLiner on chart', () => {
-    tooltipPlugin.afterInit!(
-      mockChart as unknown as Chart,
-      {} as Record<string, unknown>,
-      {} as Record<string, unknown>,
-    );
+    tooltipPlugin.afterInit!(mockChart as unknown as Chart<'line'>, {}, {});
 
     expect(mockChart.verticalLiner).toEqual({});
   });
@@ -84,14 +88,8 @@ describe('tooltipPlugin', () => {
     const args: AfterEventArgs = { inChartArea: true };
 
     tooltipPlugin.afterEvent!(
-      mockChart as unknown as Chart,
-      args as unknown as {
-        event: unknown;
-        replay: boolean;
-        changed?: boolean;
-        cancelable: boolean;
-        inChartArea: boolean;
-      },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as AfterEventParam,
       {} as Record<string, unknown>,
     );
 
@@ -102,14 +100,8 @@ describe('tooltipPlugin', () => {
     const args: AfterEventArgs = { inChartArea: false };
 
     tooltipPlugin.afterEvent!(
-      mockChart as unknown as Chart,
-      args as unknown as {
-        event: unknown;
-        replay: boolean;
-        changed?: boolean;
-        cancelable: boolean;
-        inChartArea: boolean;
-      },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as AfterEventParam,
       {} as Record<string, unknown>,
     );
 
@@ -123,8 +115,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -139,8 +131,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -155,8 +147,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -169,8 +161,8 @@ describe('tooltipPlugin', () => {
     const args: BeforeTooltipDrawArgs = {};
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -185,8 +177,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -208,8 +200,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -224,8 +216,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -240,8 +232,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -256,8 +248,8 @@ describe('tooltipPlugin', () => {
     };
 
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      args as unknown as { tooltip: TooltipModel<'line'> },
+      mockChart as unknown as Chart<'line'>,
+      args as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
 
@@ -278,47 +270,29 @@ describe('tooltipPlugin', () => {
 
   test('plugin maintains state correctly through multiple events', () => {
     // Initialize
-    tooltipPlugin.afterInit!(
-      mockChart as unknown as Chart,
-      {} as Record<string, unknown>,
-      {} as Record<string, unknown>,
-    );
+    tooltipPlugin.afterInit!(mockChart as unknown as Chart<'line'>, {}, {});
     expect(mockChart.verticalLiner).toEqual({});
 
     // Set draw to true
     tooltipPlugin.afterEvent!(
-      mockChart as unknown as Chart,
-      { inChartArea: true } as unknown as {
-        event: unknown;
-        replay: boolean;
-        changed?: boolean;
-        cancelable: boolean;
-        inChartArea: boolean;
-      },
+      mockChart as unknown as Chart<'line'>,
+      { inChartArea: true } as unknown as AfterEventParam,
       {} as Record<string, unknown>,
     );
     expect(mockChart.verticalLiner.draw).toBe(true);
 
     // Try to draw
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      { tooltip: { caretX: 50 } } as unknown as {
-        tooltip: TooltipModel<'line'>;
-      },
+      mockChart as unknown as Chart<'line'>,
+      { tooltip: { caretX: 50 } } as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
     expect(mockCtx.save).toHaveBeenCalled();
 
     // Set draw to false
     tooltipPlugin.afterEvent!(
-      mockChart as unknown as Chart,
-      { inChartArea: false } as unknown as {
-        event: unknown;
-        replay: boolean;
-        changed?: boolean;
-        cancelable: boolean;
-        inChartArea: boolean;
-      },
+      mockChart as unknown as Chart<'line'>,
+      { inChartArea: false } as unknown as AfterEventParam,
       {} as Record<string, unknown>,
     );
     expect(mockChart.verticalLiner.draw).toBe(false);
@@ -328,10 +302,8 @@ describe('tooltipPlugin', () => {
 
     // Try to draw again - should not draw
     tooltipPlugin.beforeTooltipDraw!(
-      mockChart as unknown as Chart,
-      { tooltip: { caretX: 50 } } as unknown as {
-        tooltip: TooltipModel<'line'>;
-      },
+      mockChart as unknown as Chart<'line'>,
+      { tooltip: { caretX: 50 } } as unknown as BeforeTooltipDrawParam,
       {} as Record<string, unknown>,
     );
     expect(mockCtx.save).not.toHaveBeenCalled();

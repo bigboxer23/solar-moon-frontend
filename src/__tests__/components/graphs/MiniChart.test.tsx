@@ -256,7 +256,7 @@ describe('MiniChart', () => {
     });
 
     test('tooltip title callback executes correctly and calls getFormattedTime', () => {
-      getFormattedTime.mockReturnValue('10:30 AM');
+      vi.mocked(getFormattedTime).mockReturnValue('10:30 AM');
 
       render(<MiniChart graphData={mockGraphData} />);
 

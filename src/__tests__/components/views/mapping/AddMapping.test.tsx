@@ -29,7 +29,7 @@ vi.mock('../../../../components/views/mapping/MappingConstants', () => ({
   },
 }));
 
-const mockAddMapping = addMapping as vi.MockedFunction<typeof addMapping>;
+const mockAddMapping = vi.mocked(addMapping);
 
 describe('AddMapping', () => {
   const mockSetMappings = vi.fn();
@@ -270,7 +270,7 @@ describe('AddMapping', () => {
     fireEvent.change(mappingNameInput, {
       target: { value: 'Form Submit Test' },
     });
-    fireEvent.submit(form);
+    fireEvent.submit(form!);
 
     await waitFor(() => {
       expect(mockAddMapping).toHaveBeenCalledWith(

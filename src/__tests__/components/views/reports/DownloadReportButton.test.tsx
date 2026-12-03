@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 // Need to get mocked functions for testing
-import { jsons2csv } from 'react-csv/lib/core';
+import { toCSV } from 'react-csv/lib/core';
 import { toast } from 'react-toastify';
 import { vi } from 'vitest';
 
@@ -8,6 +8,7 @@ import { vi } from 'vitest';
 import DownloadReportButton from '../../../../components/views/reports/DownloadReportButton';
 import * as ReportUtils from '../../../../components/views/reports/ReportUtils';
 import * as services from '../../../../services/services';
+import { axiosResponse } from '../../../testUtils';
 
 // Mock all the service dependencies that use axios/ES modules - MUST BE FIRST
 vi.mock('../../../../services/apiClient', () => ({
@@ -48,7 +49,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 vi.mock('react-csv/lib/core', () => ({
-  jsons2csv: vi.fn(),
+  toCSV: vi.fn(),
 }));
 
 // Mock DOM methods
@@ -74,43 +75,36 @@ describe('DownloadReportButton', () => {
     vi.clearAllMocks();
 
     // Set up default mocks
-    services.getDownloadPageSize.mockResolvedValue({
-      data: {
-        hits: {
-          total: { value: 1 },
-          hits: [],
-        },
-        aggregations: {},
-      },
-    });
+    // One day of data per page.
+    vi.mocked(services.getDownloadPageSize).mockResolvedValue(axiosResponse(1));
 
     // Mock getDataPage to return data once, then empty to stop recursion
-    services.getDataPage
-      .mockResolvedValueOnce({
-        data: {
+    vi.mocked(services.getDataPage)
+      .mockResolvedValueOnce(
+        axiosResponse({
           hits: {
-            total: { value: 1 },
+            total: { value: 1, relation: 'eq' },
             hits: [{ fields: { '@timestamp': ['2024-01-15T10:30:00Z'] } }],
           },
           aggregations: {},
-        },
-      })
-      .mockResolvedValue({
-        data: {
+        }),
+      )
+      .mockResolvedValue(
+        axiosResponse({
           hits: {
-            total: { value: 0 },
+            total: { value: 0, relation: 'eq' },
             hits: [],
           },
           aggregations: {},
-        },
-      });
+        }),
+      );
 
-    ReportUtils.transformRowData.mockReturnValue({
+    vi.mocked(ReportUtils.transformRowData).mockReturnValue({
       time: '10:30 AM',
       'siteId.keyword': 'Site A',
     });
 
-    jsons2csv.mockReturnValue('csv,data');
+    vi.mocked(toCSV).mockReturnValue('csv,data');
   });
 
   test('renders download button', () => {
@@ -140,7 +134,9 @@ describe('DownloadReportButton', () => {
   });
 
   test('shows error toast on API failure', async () => {
-    services.getDownloadPageSize.mockRejectedValue(new Error('API Error'));
+    vi.mocked(services.getDownloadPageSize).mockRejectedValue(
+      new Error('API Error'),
+    );
 
     render(<DownloadReportButton {...defaultProps} />);
 

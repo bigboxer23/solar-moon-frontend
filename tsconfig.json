@@ -32,17 +32,9 @@
     "skipLibCheck": true,
 
     "noEmit": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src/**/*"],
-  "exclude": [
-    "node_modules",
-    "build",
-    "src/graphql",
-    "src/aws-exports.js",
-    "src/**/*.test.ts",
-    "src/**/*.test.tsx",
-    "src/__tests__",
-    "src/setupTests.ts"
-  ]
+  "include": ["src/**/*", "__mocks__/**/*"],
+  "exclude": ["node_modules", "build", "src/graphql", "src/aws-exports.js"]
 }

@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 
 import ProfileMenu from '../../../components/nav/ProfileMenu';
 import * as utils from '../../../utils/Utils';
+import { mockAuthenticator } from '../../testUtils';
 
 // Mock the external dependencies
 vi.mock('@aws-amplify/auth', () => ({
@@ -109,15 +110,17 @@ describe('ProfileMenu', () => {
     vi.clearAllMocks();
 
     // Mock useAuthenticator
-    (useAuthenticator as vi.Mock).mockReturnValue({
-      signOut: mockSignOut,
-    });
+    vi.mocked(useAuthenticator).mockReturnValue(
+      mockAuthenticator({
+        signOut: mockSignOut,
+      }),
+    );
 
     // Mock fetchUserAttributes
-    (fetchUserAttributes as vi.Mock).mockResolvedValue(mockUserAttributes);
+    vi.mocked(fetchUserAttributes).mockResolvedValue(mockUserAttributes);
 
     // Mock getDaysLeftInTrial
-    (utils.getDaysLeftInTrial as vi.Mock).mockReturnValue('5 days left');
+    vi.mocked(utils.getDaysLeftInTrial).mockReturnValue('5 days left');
   });
 
   describe('Basic Rendering', () => {

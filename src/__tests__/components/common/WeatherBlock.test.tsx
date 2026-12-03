@@ -23,7 +23,7 @@ describe('WeatherBlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Mock the weather icon function to return a simple span
-    getWeatherIconWithTippy.mockReturnValue(
+    vi.mocked(getWeatherIconWithTippy).mockReturnValue(
       <span data-testid='weather-icon'>☀️</span>,
     );
   });

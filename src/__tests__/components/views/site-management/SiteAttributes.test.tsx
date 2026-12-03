@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 
 import SiteAttributes from '../../../../components/views/site-management/SiteAttributes';
 import { getDevices, updateDevice } from '../../../../services/services';
+import type { Device } from '../../../../types/models';
+import { axiosResponse } from '../../../testUtils';
 
 vi.mock('../../../../services/services', () => ({
   getDevices: vi.fn(),
@@ -13,9 +16,10 @@ describe('SiteAttributes', () => {
   const mockSetDevices = vi.fn();
   const mockSetActiveSiteId = vi.fn();
 
-  const mockSiteData = {
+  const mockSiteData: Device = {
     id: 'site-1',
     name: 'Test Site',
+    deviceName: 'Test Site',
     city: 'Test City',
     state: 'Test State',
     country: 'Test Country',
@@ -23,7 +27,7 @@ describe('SiteAttributes', () => {
     longitude: -74.006,
   };
 
-  const defaultProps = {
+  const defaultProps: ComponentProps<typeof SiteAttributes> = {
     data: mockSiteData,
     setDevices: mockSetDevices,
     setActiveSiteId: mockSetActiveSiteId,
@@ -31,8 +35,10 @@ describe('SiteAttributes', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    updateDevice.mockResolvedValue({ data: { ...mockSiteData } });
-    getDevices.mockResolvedValue({ data: [] });
+    vi.mocked(updateDevice).mockResolvedValue(
+      axiosResponse({ ...mockSiteData }),
+    );
+    vi.mocked(getDevices).mockResolvedValue(axiosResponse([]));
   });
 
   test('renders site attributes form', () => {
@@ -70,7 +76,7 @@ describe('SiteAttributes', () => {
   });
 
   test('hides latitude and longitude when not available', () => {
-    const siteWithoutLocation = {
+    const siteWithoutLocation: Device = {
       ...mockSiteData,
       latitude: -1,
       longitude: -1,
@@ -184,8 +190,10 @@ describe('SiteAttributes', () => {
   });
 
   test('updates devices list after successful update', async () => {
-    const newDevicesData = [{ id: 'device-1', name: 'Test Device' }];
-    getDevices.mockResolvedValue({ data: newDevicesData });
+    const newDevicesData: Device[] = [
+      { id: 'device-1', name: 'Test Device', deviceName: 'Test Device' },
+    ];
+    vi.mocked(getDevices).mockResolvedValue(axiosResponse(newDevicesData));
 
     render(<SiteAttributes {...defaultProps} />);
 
@@ -198,7 +206,7 @@ describe('SiteAttributes', () => {
   });
 
   test('handles update error gracefully', async () => {
-    updateDevice.mockRejectedValue(new Error('Update failed'));
+    vi.mocked(updateDevice).mockRejectedValue(new Error('Update failed'));
 
     render(<SiteAttributes {...defaultProps} />);
 
@@ -215,7 +223,7 @@ describe('SiteAttributes', () => {
   });
 
   test('shows spinner when loading', async () => {
-    updateDevice.mockImplementation(() => new Promise(() => {})); // Never resolving promise
+    vi.mocked(updateDevice).mockImplementation(() => new Promise(() => {})); // Never resolving promise
 
     const { container } = render(<SiteAttributes {...defaultProps} />);
 
@@ -229,7 +237,7 @@ describe('SiteAttributes', () => {
   });
 
   test('disables button when loading', async () => {
-    updateDevice.mockImplementation(() => new Promise(() => {})); // Never resolving promise
+    vi.mocked(updateDevice).mockImplementation(() => new Promise(() => {})); // Never resolving promise
 
     render(<SiteAttributes {...defaultProps} />);
 
@@ -245,7 +253,7 @@ describe('SiteAttributes', () => {
     const { container } = render(<SiteAttributes {...defaultProps} />);
 
     const form = container.querySelector('form');
-    fireEvent.submit(form);
+    fireEvent.submit(form!);
 
     await waitFor(() => {
       expect(updateDevice).toHaveBeenCalled();
@@ -253,7 +261,7 @@ describe('SiteAttributes', () => {
   });
 
   test('handles empty location values correctly', async () => {
-    const siteWithEmptyLocation = {
+    const siteWithEmptyLocation: Device = {
       ...mockSiteData,
       city: '',
       state: '',

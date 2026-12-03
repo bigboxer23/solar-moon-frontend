@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import CheckoutForm from '../../../../components/views/checkout/CheckoutForm';
 import { checkout } from '../../../../services/services';
+import { axiosResponse } from '../../../testUtils';
 
 // Mock Stripe components
 vi.mock('@stripe/react-stripe-js', () => ({
@@ -61,11 +62,11 @@ const renderWithRouter = (
 describe('CheckoutForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    checkout.mockResolvedValue({
-      data: {
+    vi.mocked(checkout).mockResolvedValue(
+      axiosResponse({
         clientSecret: 'test-client-secret',
-      },
-    });
+      }),
+    );
   });
 
   test('renders header bar with correct text', () => {
@@ -85,7 +86,7 @@ describe('CheckoutForm', () => {
   });
 
   test('shows loader initially while fetching checkout session', async () => {
-    checkout.mockImplementation(() => new Promise(() => {})); // Never resolves
+    vi.mocked(checkout).mockImplementation(() => new Promise(() => {})); // Never resolves
 
     await act(async () => {
       renderWithRouter(<CheckoutForm />);
@@ -126,7 +127,7 @@ describe('CheckoutForm', () => {
   });
 
   test('handles checkout API error gracefully', async () => {
-    checkout.mockRejectedValue(new Error('API Error'));
+    vi.mocked(checkout).mockRejectedValue(new Error('API Error'));
 
     await act(async () => {
       renderWithRouter(<CheckoutForm />);

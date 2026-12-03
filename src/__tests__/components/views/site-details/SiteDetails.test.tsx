@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -6,11 +7,26 @@ import { vi } from 'vitest';
 import SiteDetails from '../../../../components/views/site-details/SiteDetails';
 import * as searchService from '../../../../services/search';
 import * as services from '../../../../services/services';
+import type { SiteOverviewData } from '../../../../types/api';
+import type { WeatherData } from '../../../../types/chart';
+import type { Device } from '../../../../types/models';
 import * as utils from '../../../../utils/Utils';
+import {
+  axiosResponse,
+  makeAlarm,
+  numberField,
+  searchResponse,
+} from '../../../testUtils';
 
 // Mock child components
 vi.mock('../../../../components/common/CurrentPowerBlock', () => {
-  const MockCurrentPowerBlock = function ({ currentPower, max, _activeAlert }) {
+  const MockCurrentPowerBlock = function ({
+    currentPower,
+    max,
+  }: {
+    currentPower: number;
+    max: number;
+  }) {
     return (
       <div data-testid='current-power-block'>
         Current: {currentPower}, Max: {max}
@@ -28,7 +44,17 @@ vi.mock('../../../../components/common/Loader', () => {
 });
 
 vi.mock('../../../../components/common/PowerBlock', () => {
-  const MockPowerBlock = function ({ power, title, unit, className }) {
+  const MockPowerBlock = function ({
+    power,
+    title,
+    unit,
+    className,
+  }: {
+    power: number;
+    title: string;
+    unit: string;
+    className?: string;
+  }) {
     return (
       <div className={className} data-testid={`power-block-${title}`}>
         {title}: {power} {unit}
@@ -42,11 +68,13 @@ vi.mock('../../../../components/common/WeatherBlock', () => {
   const MockWeatherBlock = function ({
     weather,
     className,
-    _wrapperClassName,
+  }: {
+    weather?: WeatherData;
+    className?: string;
   }) {
     return (
       <div className={className} data-testid='weather-block'>
-        Weather: {weather?.temp}°F, {weather?.condition}
+        Weather: {weather?.temperature}°F, {weather?.summary}
       </div>
     );
   };
@@ -59,6 +87,11 @@ vi.mock('../../../../components/device-block/StackedAlertsInfo', () => {
     resolvedAlerts,
     onClick,
     className,
+  }: {
+    activeAlerts: ReactNode;
+    resolvedAlerts: ReactNode;
+    onClick?: () => void;
+    className?: string;
   }) {
     return (
       <div
@@ -74,7 +107,15 @@ vi.mock('../../../../components/device-block/StackedAlertsInfo', () => {
 });
 
 vi.mock('../../../../components/device-block/StackedTotAvg', () => {
-  const MockStackedTotAvg = function ({ total, avg, className }) {
+  const MockStackedTotAvg = function ({
+    total,
+    avg,
+    className,
+  }: {
+    total: number;
+    avg: number;
+    className?: string;
+  }) {
     return (
       <div className={className} data-testid='stacked-tot-avg'>
         Total: {total}, Avg: {avg}
@@ -88,6 +129,9 @@ vi.mock('../../../../components/views/dashboard/TimeIncrementSelector', () => {
   const MockTimeIncrementSelector = function ({
     timeIncrement,
     setTimeIncrement,
+  }: {
+    timeIncrement: ReactNode;
+    setTimeIncrement: (value: string) => void;
   }) {
     return (
       <div data-testid='time-increment-selector'>
@@ -103,12 +147,14 @@ vi.mock('../../../../components/views/dashboard/TimeIncrementSelector', () => {
 vi.mock('../../../../components/views/site-details/SiteDetailsGraph', () => {
   const MockSiteDetailsGraph = function ({
     devices,
-    _graphData,
     graphType,
     setGraphType,
-    _startDate,
     setStartDate,
-    _timeIncrement,
+  }: {
+    devices?: Device[];
+    graphType: string;
+    setGraphType: (type: string) => void;
+    setStartDate: (date: Date) => void;
   }) {
     return (
       <div data-testid='site-details-graph'>
@@ -129,11 +175,10 @@ vi.mock('../../../../components/views/site-details/SiteDevicesOverview', () => {
     devices,
     activeSiteAlerts,
     resolvedSiteAlerts,
-    _avgData,
-    _totalData,
-    _maxData,
-    _timeSeriesData,
-    _timeIncrement,
+  }: {
+    devices?: Device[];
+    activeSiteAlerts?: unknown[];
+    resolvedSiteAlerts?: unknown[];
   }) {
     return (
       <div data-testid='site-devices-overview'>
@@ -182,7 +227,10 @@ vi.mock('react-router', async () => {
   };
 });
 
-const renderWithProviders = (component, initialRoute = '/sites/site-123') => {
+const renderWithProviders = (
+  component: ReactElement,
+  initialRoute = '/sites/site-123',
+) => {
   return render(
     <MemoryRouter initialEntries={[initialRoute]}>
       <IntlProvider locale='en' messages={{}}>
@@ -195,18 +243,20 @@ const renderWithProviders = (component, initialRoute = '/sites/site-123') => {
 describe('SiteDetails', () => {
   const mockSetTrialDate = vi.fn();
 
-  const mockSiteData = {
+  const mockSiteData: SiteOverviewData = {
     site: {
       id: 'site-123',
       name: 'Test Site',
+      deviceName: 'Test Site',
       city: 'San Francisco',
       state: 'CA',
-      subtraction: false,
+      subtraction: 0,
     },
     devices: [
       {
         id: 'device-1',
         name: 'Device 1',
+        deviceName: 'Device 1',
         site: 'Test Site',
         isSite: false,
         disabled: false,
@@ -214,6 +264,7 @@ describe('SiteDetails', () => {
       {
         id: 'device-2',
         name: 'Device 2',
+        deviceName: 'Device 2',
         site: 'Test Site',
         isSite: false,
         disabled: false,
@@ -221,32 +272,51 @@ describe('SiteDetails', () => {
       {
         id: 'site-123',
         name: 'Test Site',
+        deviceName: 'Test Site',
         site: 'Test Site',
         isSite: true,
         disabled: false,
       },
     ],
     alarms: [
-      { id: 1, state: 1, message: 'Active alarm', siteId: 'site-123' },
-      { id: 2, state: 0, message: 'Resolved alarm', siteId: 'site-123' },
-      { id: 3, state: 2, message: 'Critical alarm', siteId: 'site-123' },
+      makeAlarm({
+        id: '1',
+        state: 1,
+        message: 'Active alarm',
+        siteId: 'site-123',
+      }),
+      makeAlarm({
+        id: '2',
+        state: 0,
+        message: 'Resolved alarm',
+        siteId: 'site-123',
+      }),
+      makeAlarm({
+        id: '3',
+        state: 2,
+        message: 'Critical alarm',
+        siteId: 'site-123',
+      }),
     ],
-    total: { value: 2500 },
-    avg: { value: 350 },
-    weeklyMaxPower: { current: 200, max: 300 },
-    weather: { temp: 75, condition: 'sunny' },
-    timeSeries: [
-      { time: '2024-01-01T00:00:00Z', value: 100 },
-      { time: '2024-01-01T01:00:00Z', value: 150 },
-    ],
-    deviceAvg: { 'device-1': 100, 'device-2': 150 },
-    deviceTotals: { 'device-1': 800, 'device-2': 1200 },
+    total: searchResponse({ value: 2500 }),
+    avg: searchResponse({ value: 350 }),
+    weeklyMaxPower: searchResponse({ current: 200, max: 300 }),
+    weather: { temperature: 75, summary: 'sunny' },
+    timeSeries: searchResponse({}),
+    deviceAvg: {
+      'device-1': searchResponse({ value: 100 }),
+      'device-2': searchResponse({ value: 150 }),
+    },
+    deviceTotals: {
+      'device-1': searchResponse({ value: 800 }),
+      'device-2': searchResponse({ value: 1200 }),
+    },
     deviceWeeklyMaxPower: {
-      'device-1': { current: 80, max: 120 },
-      'device-2': { current: 120, max: 180 },
+      'device-1': searchResponse({ current: 80, max: 120 }),
+      'device-2': searchResponse({ current: 120, max: 180 }),
     },
     deviceTimeSeries: {
-      'device-1': [{ time: '2024-01-01T00:00:00Z', value: 50 }],
+      'device-1': searchResponse({}),
     },
     localTime: '10:30 AM PST',
     trialDate: '2024-12-31',
@@ -256,40 +326,42 @@ describe('SiteDetails', () => {
     vi.clearAllMocks();
 
     // Mock utility functions
-    utils.useStickyState.mockImplementation((defaultValue) => [
+    vi.mocked(utils.useStickyState).mockImplementation((defaultValue) => [
       defaultValue,
       vi.fn(),
     ]);
-    utils.getRoundedTimeFromOffset.mockReturnValue(
-      new Date('2024-01-01').getTime(),
+    vi.mocked(utils.getRoundedTimeFromOffset).mockReturnValue(
+      new Date('2024-01-01'),
     );
-    utils.sortDevices.mockImplementation((a, b) =>
-      a.name.localeCompare(b.name),
+    vi.mocked(utils.sortDevices).mockImplementation((a, b) =>
+      (a.name ?? '').localeCompare(b.name ?? ''),
     );
-    utils.getDisplayName.mockImplementation(
+    vi.mocked(utils.getDisplayName).mockImplementation(
       (site) => site?.name || 'Unknown Site',
     );
-    utils.getDeviceIdToNameMap.mockReturnValue({
+    vi.mocked(utils.getDeviceIdToNameMap).mockReturnValue({
       'device-1': 'Device 1',
       'device-2': 'Device 2',
     });
 
     // Mock search service functions
-    searchService.getAggregationValue.mockImplementation(
-      (data, _type) => data?.value || 0,
+    vi.mocked(searchService.getAggregationValue).mockImplementation(
+      (data, _type) => numberField(data, 'value') || 0,
     );
-    searchService.getBucketSize.mockReturnValue('1m');
-    searchService.parseMaxData.mockImplementation((data) => data?.max || 0);
-    searchService.parseCurrentPower.mockImplementation(
-      (data) => data?.current || 0,
+    vi.mocked(searchService.getBucketSize).mockReturnValue('1m');
+    vi.mocked(searchService.parseMaxData).mockImplementation(
+      (data) => numberField(data, 'max') || 0,
     );
-    searchService.parseSearchReturn.mockImplementation((data) => data);
-    searchService.parseStackedTimeSeriesData.mockImplementation(
-      (data, _nameMap) => data,
+    vi.mocked(searchService.parseCurrentPower).mockImplementation(
+      (data) => numberField(data, 'current') || 0,
     );
+    vi.mocked(searchService.parseSearchReturn).mockReturnValue([]);
+    vi.mocked(searchService.parseStackedTimeSeriesData).mockReturnValue([]);
 
     // Mock successful service call
-    services.getSiteOverview.mockResolvedValue({ data: mockSiteData });
+    vi.mocked(services.getSiteOverview).mockResolvedValue(
+      axiosResponse(mockSiteData),
+    );
 
     // Mock document.title
     Object.defineProperty(document, 'title', {
@@ -377,7 +449,10 @@ describe('SiteDetails', () => {
     });
 
     test('navigates to home when data is null', async () => {
-      services.getSiteOverview.mockResolvedValue({ data: null });
+      vi.mocked(services.getSiteOverview).mockResolvedValue(
+        // The API can return an empty body, which the types don't model.
+        axiosResponse(null as unknown as SiteOverviewData),
+      );
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
@@ -409,9 +484,11 @@ describe('SiteDetails', () => {
     test('handles missing location data gracefully', async () => {
       const siteDataNoLocation = {
         ...mockSiteData,
-        site: { ...mockSiteData.site, city: null, state: null },
+        site: { ...mockSiteData.site, city: undefined, state: undefined },
       };
-      services.getSiteOverview.mockResolvedValue({ data: siteDataNoLocation });
+      vi.mocked(services.getSiteOverview).mockResolvedValue(
+        axiosResponse(siteDataNoLocation),
+      );
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
@@ -467,15 +544,16 @@ describe('SiteDetails', () => {
           {
             id: 'device-3',
             name: 'Disabled Device',
+            deviceName: 'Disabled Device',
             site: 'Test Site',
             isSite: false,
             disabled: true,
           },
         ],
       };
-      services.getSiteOverview.mockResolvedValue({
-        data: siteDataWithDisabled,
-      });
+      vi.mocked(services.getSiteOverview).mockResolvedValue(
+        axiosResponse(siteDataWithDisabled),
+      );
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
@@ -511,7 +589,7 @@ describe('SiteDetails', () => {
       });
 
       const [alertComponent] = screen.getAllByTestId('stacked-alerts-info');
-      fireEvent.click(alertComponent);
+      fireEvent.click(alertComponent!);
 
       expect(mockNavigate).toHaveBeenCalledWith('/alerts?siteId=site-123');
     });
@@ -566,7 +644,10 @@ describe('SiteDetails', () => {
   describe('Time Increment Changes', () => {
     test('updates time increment and refetches data', async () => {
       const mockSetTimeIncrement = vi.fn();
-      utils.useStickyState.mockReturnValue(['day', mockSetTimeIncrement]);
+      vi.mocked(utils.useStickyState).mockReturnValue([
+        'day',
+        mockSetTimeIncrement,
+      ]);
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
@@ -597,10 +678,12 @@ describe('SiteDetails', () => {
   describe('Graph Type Changes', () => {
     test('changes graph type without refetching data for non-grouped bar types', async () => {
       const mockSetGraphType = vi.fn();
-      utils.useStickyState.mockImplementation((defaultValue, key) => {
-        if (key === 'graph.type') return ['bar', mockSetGraphType];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useStickyState).mockImplementation(
+        (defaultValue, key) => {
+          if (key === 'graph.type') return ['bar', mockSetGraphType];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
@@ -618,10 +701,12 @@ describe('SiteDetails', () => {
 
     test('refetches data when changing to/from grouped bar type', async () => {
       const mockSetGraphType = vi.fn();
-      utils.useStickyState.mockImplementation((defaultValue, key) => {
-        if (key === 'graph.type') return ['groupedBar', mockSetGraphType];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useStickyState).mockImplementation(
+        (defaultValue, key) => {
+          if (key === 'graph.type') return ['groupedBar', mockSetGraphType];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
@@ -655,9 +740,11 @@ describe('SiteDetails', () => {
     test('processes time series data for subtraction sites', async () => {
       const subtractionSiteData = {
         ...mockSiteData,
-        site: { ...mockSiteData.site, subtraction: true },
+        site: { ...mockSiteData.site, subtraction: 1 },
       };
-      services.getSiteOverview.mockResolvedValue({ data: subtractionSiteData });
+      vi.mocked(services.getSiteOverview).mockResolvedValue(
+        axiosResponse(subtractionSiteData),
+      );
 
       renderWithProviders(<SiteDetails setTrialDate={mockSetTrialDate} />);
 
