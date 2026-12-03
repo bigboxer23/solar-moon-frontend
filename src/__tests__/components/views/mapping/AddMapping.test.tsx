@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AxiosResponse } from 'axios';
-import React from 'react';
 import { vi } from 'vitest';
 
 import AddMapping from '../../../../components/views/mapping/AddMapping';

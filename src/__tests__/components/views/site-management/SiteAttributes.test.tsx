@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import React from 'react';
 import { vi } from 'vitest';
 
 import SiteAttributes from '../../../../components/views/site-management/SiteAttributes';

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { updatePassword } from 'aws-amplify/auth';
-import React from 'react';
 import { toast } from 'react-toastify';
 import { vi } from 'vitest';
 
