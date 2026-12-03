@@ -150,21 +150,24 @@ describe('AlertsFilter', () => {
     vi.clearAllMocks();
 
     // Clear URL search params
-    delete window.location;
-    window.location = { search: '' };
+    window.history.replaceState(null, '', '/');
   });
 
   describe('Basic Rendering', () => {
     test('renders site dropdown', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      expect(screen.getByTestId('site-select')).toBeInTheDocument();
+      expect(
+        screen.getByTestId<HTMLSelectElement>('site-select'),
+      ).toBeInTheDocument();
     });
 
     test('renders device dropdown', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      expect(screen.getByTestId('device-select')).toBeInTheDocument();
+      expect(
+        screen.getByTestId<HTMLSelectElement>('device-select'),
+      ).toBeInTheDocument();
     });
 
     test('renders refresh button', () => {
@@ -196,7 +199,7 @@ describe('AlertsFilter', () => {
     test('includes ALL option in site dropdown', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       expect(
         siteSelect.querySelector('option[value="ALL"]'),
       ).toBeInTheDocument();
@@ -205,7 +208,8 @@ describe('AlertsFilter', () => {
     test('includes ALL option in device dropdown', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       expect(
         deviceSelect.querySelector('option[value="ALL"]'),
       ).toBeInTheDocument();
@@ -214,7 +218,7 @@ describe('AlertsFilter', () => {
     test('includes available sites in dropdown', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       expect(
         siteSelect.querySelector('option[value="site-1"]'),
       ).toBeInTheDocument();
@@ -226,7 +230,8 @@ describe('AlertsFilter', () => {
     test('includes available devices in dropdown', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       expect(
         deviceSelect.querySelector('option[value="device-1"]'),
       ).toBeInTheDocument();
@@ -243,7 +248,7 @@ describe('AlertsFilter', () => {
     test('calls handleFilterChange when site changes', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       expect(mockHandleFilterChange).toHaveBeenCalled();
@@ -252,7 +257,8 @@ describe('AlertsFilter', () => {
     test('calls handleFilterChange when device changes', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       fireEvent.change(deviceSelect, { target: { value: 'device-1' } });
 
       expect(mockHandleFilterChange).toHaveBeenCalled();
@@ -261,11 +267,12 @@ describe('AlertsFilter', () => {
     test('resets device to ALL when site changes', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       // Device should be reset to ALL when site changes
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       expect(deviceSelect.value).toBe('ALL');
     });
   });
@@ -274,11 +281,12 @@ describe('AlertsFilter', () => {
     test('filters devices based on selected site', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       // Wait for re-render
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
 
       // Should include ALL option
       expect(
@@ -305,10 +313,11 @@ describe('AlertsFilter', () => {
     test('shows all devices when ALL sites selected', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'ALL' } });
 
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
 
       // Should include all devices
       expect(
@@ -355,7 +364,7 @@ describe('AlertsFilter', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
       // Change a filter to make it dirty
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       // Reset button should appear
@@ -374,19 +383,20 @@ describe('AlertsFilter', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
       // Make filters dirty
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       // Click reset
       await waitFor(() => {
         const resetButtons = screen.getAllByText('Reset Filters');
         const [resetButton] = resetButtons;
-        fireEvent.click(resetButton);
+        fireEvent.click(resetButton!);
       });
 
       // Filters should be reset to ALL
       expect(siteSelect.value).toBe('ALL');
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       expect(deviceSelect.value).toBe('ALL');
     });
   });
@@ -415,7 +425,7 @@ describe('AlertsFilter', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
       // Make filters dirty to show reset button
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       await waitFor(() => {
@@ -479,10 +489,11 @@ describe('AlertsFilter', () => {
       const [siteDropdown, deviceDropdown] = screen.getAllByTestId('dropdown');
 
       expect(
-        siteDropdown || screen.getByTestId('site-select'),
+        siteDropdown || screen.getByTestId<HTMLSelectElement>('site-select'),
       ).toBeInTheDocument();
       expect(
-        deviceDropdown || screen.getByTestId('device-select'),
+        deviceDropdown ||
+          screen.getByTestId<HTMLSelectElement>('device-select'),
       ).toBeInTheDocument();
     });
 
@@ -490,11 +501,12 @@ describe('AlertsFilter', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
       // Verify site options
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       expect(siteSelect.children).toHaveLength(3); // ALL + 2 sites
 
       // Verify device options
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       expect(deviceSelect.children).toHaveLength(4); // ALL + 3 devices
     });
   });
@@ -510,10 +522,10 @@ describe('AlertsFilter', () => {
 
       // Should contain dropdowns and button
       expect(
-        mainContainer.querySelectorAll('[data-testid="dropdown"]'),
+        mainContainer!.querySelectorAll('[data-testid="dropdown"]'),
       ).toHaveLength(2);
       expect(
-        mainContainer.querySelector('[data-testid="button"]'),
+        mainContainer!.querySelector('[data-testid="button"]'),
       ).toBeInTheDocument();
     });
 
@@ -523,7 +535,7 @@ describe('AlertsFilter', () => {
       );
 
       const mainContainer = container.querySelector('.AlertsFilter');
-      const children = Array.from(mainContainer.children);
+      const children = Array.from(mainContainer!.children);
 
       // Should have at least site dropdown, device dropdown, and refresh button
       expect(children.length).toBeGreaterThanOrEqual(3);
@@ -542,7 +554,7 @@ describe('AlertsFilter', () => {
       renderWithRouter(<AlertsFilter {...defaultProps} />);
 
       // Make filters dirty
-      const siteSelect = screen.getByTestId('site-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
       fireEvent.change(siteSelect, { target: { value: 'site-1' } });
 
       await waitFor(() => {
@@ -565,8 +577,9 @@ describe('AlertsFilter', () => {
       renderWithRouter(<AlertsFilter {...props} />);
 
       // Should still show ALL options
-      const siteSelect = screen.getByTestId('site-select');
-      const deviceSelect = screen.getByTestId('device-select');
+      const siteSelect = screen.getByTestId<HTMLSelectElement>('site-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
 
       expect(siteSelect.children).toHaveLength(1); // Just ALL
       expect(deviceSelect.children).toHaveLength(1); // Just ALL
@@ -589,7 +602,8 @@ describe('AlertsFilter', () => {
 
       renderWithRouter(<AlertsFilter {...props} />);
 
-      const deviceSelect = screen.getByTestId('device-select');
+      const deviceSelect =
+        screen.getByTestId<HTMLSelectElement>('device-select');
       expect(
         deviceSelect.querySelector('option[value="device-orphan"]'),
       ).toBeInTheDocument();

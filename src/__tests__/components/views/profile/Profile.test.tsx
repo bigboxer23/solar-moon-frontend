@@ -6,6 +6,12 @@ import {
   getCustomer,
   getSubscriptionInformation,
 } from '../../../../services/services';
+import type { Customer } from '../../../../types/models';
+import {
+  axiosResponse,
+  makeCustomer,
+  makeSubscription,
+} from '../../../testUtils';
 
 // Mock dependencies
 vi.mock('../../../../services/services', () => ({
@@ -15,7 +21,11 @@ vi.mock('../../../../services/services', () => ({
 
 // Mock child components
 vi.mock('../../../../components/views/profile/CustomerInformation', () => {
-  const MockCustomerInformation = function ({ customer }) {
+  const MockCustomerInformation = function ({
+    customer,
+  }: {
+    customer?: Customer;
+  }) {
     return (
       <div data-testid='customer-information'>
         Customer Info for {customer?.email || 'unknown'}
@@ -40,7 +50,11 @@ vi.mock('../../../../components/views/profile/ManagePlanTile', () => {
 });
 
 vi.mock('../../../../components/views/profile/APIInformation', () => {
-  const MockAPIInformation = function ({ customerData }) {
+  const MockAPIInformation = function ({
+    customerData,
+  }: {
+    customerData?: Customer;
+  }) {
     return (
       <div data-testid='api-information'>
         API Info for {customerData?.email || 'unknown'}
@@ -66,24 +80,24 @@ vi.mock('../../../../components/views/profile/DeleteAccount', () => {
 
 describe('Profile', () => {
   const mockSetTrialDate = vi.fn();
-  const mockCustomerData = {
+  const mockCustomerData = makeCustomer({
     email: 'test@example.com',
     name: 'Test User',
     customerId: '12345',
-  };
-  const mockSubscriptionInfo = {
-    joinDate: '2023-01-01',
-  };
+  });
+  const mockSubscriptionInfo = makeSubscription({
+    joinDate: new Date('2023-01-01').getTime(),
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   test('shows loading state initially', () => {
-    getCustomer.mockReturnValue(new Promise(() => {})); // Never resolves
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockReturnValue(new Promise(() => {})); // Never resolves
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -93,10 +107,10 @@ describe('Profile', () => {
   });
 
   test('renders all profile sections when loaded', async () => {
-    getCustomer.mockResolvedValue({ data: mockCustomerData });
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockResolvedValue(axiosResponse(mockCustomerData));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -112,10 +126,10 @@ describe('Profile', () => {
   });
 
   test('passes customer data to child components', async () => {
-    getCustomer.mockResolvedValue({ data: mockCustomerData });
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockResolvedValue(axiosResponse(mockCustomerData));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -132,10 +146,10 @@ describe('Profile', () => {
   });
 
   test('sets trial date from subscription information', async () => {
-    getCustomer.mockResolvedValue({ data: mockCustomerData });
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockResolvedValue(axiosResponse(mockCustomerData));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -143,14 +157,18 @@ describe('Profile', () => {
       expect(getSubscriptionInformation).toHaveBeenCalled();
     });
 
-    expect(mockSetTrialDate).toHaveBeenCalledWith('2023-01-01');
+    expect(mockSetTrialDate).toHaveBeenCalledWith(
+      mockSubscriptionInfo.joinDate,
+    );
   });
 
   test('handles customer data loading error gracefully', async () => {
-    getCustomer.mockRejectedValue(new Error('Failed to load customer'));
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockRejectedValue(
+      new Error('Failed to load customer'),
+    );
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -166,10 +184,10 @@ describe('Profile', () => {
   });
 
   test('renders components in correct order', async () => {
-    getCustomer.mockResolvedValue({ data: mockCustomerData });
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockResolvedValue(axiosResponse(mockCustomerData));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     const { container } = render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -190,10 +208,10 @@ describe('Profile', () => {
   });
 
   test('applies correct main container styling', async () => {
-    getCustomer.mockResolvedValue({ data: mockCustomerData });
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockResolvedValue(axiosResponse(mockCustomerData));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     const { container } = render(<Profile setTrialDate={mockSetTrialDate} />);
 
@@ -209,15 +227,15 @@ describe('Profile', () => {
       'items-center',
     );
 
-    const contentContainer = mainContainer.querySelector('div');
+    const contentContainer = mainContainer!.querySelector('div');
     expect(contentContainer).toHaveClass('max-w-full');
   });
 
   test('calls both service functions on mount', async () => {
-    getCustomer.mockResolvedValue({ data: mockCustomerData });
-    getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
+    vi.mocked(getCustomer).mockResolvedValue(axiosResponse(mockCustomerData));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
 
     render(<Profile setTrialDate={mockSetTrialDate} />);
 

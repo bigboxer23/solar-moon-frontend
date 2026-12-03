@@ -169,7 +169,7 @@ describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     const mockUseStickyState = useStickyState;
-    mockUseStickyState.mockReturnValue([-1, vi.fn()]);
+    vi.mocked(mockUseStickyState).mockReturnValue([-1, vi.fn()]);
   });
 
   test('renders without crashing', () => {
@@ -281,7 +281,7 @@ describe('App', () => {
 
   test('navbar receives trialDate prop', () => {
     const mockUseStickyState = useStickyState;
-    mockUseStickyState.mockReturnValue([42, vi.fn()]);
+    vi.mocked(mockUseStickyState).mockReturnValue([42, vi.fn()]);
 
     renderAppWithRoute('/');
 
@@ -291,7 +291,7 @@ describe('App', () => {
   test('components can update trialDate through setTrialDate', () => {
     const mockSetTrialDate = vi.fn();
     const mockUseStickyState = useStickyState;
-    mockUseStickyState.mockReturnValue([-1, mockSetTrialDate]);
+    vi.mocked(mockUseStickyState).mockReturnValue([-1, mockSetTrialDate]);
 
     renderAppWithRoute('/');
 

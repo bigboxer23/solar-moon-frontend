@@ -78,7 +78,7 @@ const SiteAttributes = ({
       site.country !== undefined &&
       (site.city !== data.city ||
         site.state !== data.state ||
-        site.country !== (data as { country?: string }).country)
+        site.country !== data.country)
     ) {
       return {
         ...site,

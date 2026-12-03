@@ -17,12 +17,12 @@ describe('PowerBlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Default mock implementations
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'k',
       powerValue: 1.5,
       decimals: 1,
     });
-    roundToDecimals.mockReturnValue(1.5);
+    vi.mocked(roundToDecimals).mockReturnValue(1.5);
   });
 
   test('renders with basic props', () => {
@@ -45,12 +45,12 @@ describe('PowerBlock', () => {
   });
 
   test('displays scaled power value', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'M',
       powerValue: 2.5,
       decimals: 2,
     });
-    roundToDecimals.mockReturnValue(2.5);
+    vi.mocked(roundToDecimals).mockReturnValue(2.5);
 
     render(<PowerBlock power={2500000} title='test' />);
 
@@ -58,7 +58,7 @@ describe('PowerBlock', () => {
   });
 
   test('displays unit with prefix (default W)', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'k',
       powerValue: 1.5,
       decimals: 1,
@@ -70,7 +70,7 @@ describe('PowerBlock', () => {
   });
 
   test('displays custom unit with prefix', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'M',
       powerValue: 1.5,
       decimals: 1,
@@ -111,7 +111,7 @@ describe('PowerBlock', () => {
   });
 
   test('applies alert styling when activeAlert is true', () => {
-    roundToDecimals.mockReturnValue(1.5);
+    vi.mocked(roundToDecimals).mockReturnValue(1.5);
     const { container } = render(
       <PowerBlock activeAlert={true} power={1500} title='test' />,
     );
@@ -137,7 +137,7 @@ describe('PowerBlock', () => {
   });
 
   test('power value has correct styling classes', () => {
-    roundToDecimals.mockReturnValue(1.5);
+    vi.mocked(roundToDecimals).mockReturnValue(1.5);
     const { container } = render(<PowerBlock power={1500} title='test' />);
 
     const powerValue = container.querySelector('.text-5xl');
@@ -179,12 +179,12 @@ describe('PowerBlock', () => {
   });
 
   test('handles zero power value', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: '',
       powerValue: 0,
       decimals: 0,
     });
-    roundToDecimals.mockReturnValue(0);
+    vi.mocked(roundToDecimals).mockReturnValue(0);
 
     render(<PowerBlock power={0} title='zero' />);
 
@@ -193,12 +193,12 @@ describe('PowerBlock', () => {
   });
 
   test('handles negative power value', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: '',
       powerValue: -500,
       decimals: 0,
     });
-    roundToDecimals.mockReturnValue(-500);
+    vi.mocked(roundToDecimals).mockReturnValue(-500);
 
     render(<PowerBlock power={-500} title='negative' />);
 
@@ -206,12 +206,12 @@ describe('PowerBlock', () => {
   });
 
   test('handles very large power values', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'G',
       powerValue: 5.5,
       decimals: 1,
     });
-    roundToDecimals.mockReturnValue(5.5);
+    vi.mocked(roundToDecimals).mockReturnValue(5.5);
 
     render(<PowerBlock power={5500000000} title='large' />);
 
@@ -220,12 +220,12 @@ describe('PowerBlock', () => {
   });
 
   test('handles very small decimal values', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'm',
       powerValue: 0.001,
       decimals: 3,
     });
-    roundToDecimals.mockReturnValue(0.001);
+    vi.mocked(roundToDecimals).mockReturnValue(0.001);
 
     render(<PowerBlock power={0.000001} title='small' />);
 

@@ -1,10 +1,13 @@
 import { useAuthenticator } from '@aws-amplify/ui-react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { useNavigate } from 'react-router';
 import { vi } from 'vitest';
 
+import type AlertSection from '../../../../components/common/AlertSection';
 import DeleteAccount from '../../../../components/views/profile/DeleteAccount';
 import { deleteCustomer } from '../../../../services/services';
+import { axiosResponse, mockAuthenticator } from '../../../testUtils';
 
 // Mock dependencies
 vi.mock('@aws-amplify/ui-react', () => ({
@@ -31,7 +34,7 @@ vi.mock('../../../../components/common/AlertSection', () => {
     onClick,
     buttonTitle,
     title,
-  }) {
+  }: ComponentProps<typeof AlertSection>) {
     return show ? (
       <div data-testid='alert-section'>
         <div>{title}</div>
@@ -57,11 +60,13 @@ describe('DeleteAccount', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    useAuthenticator.mockReturnValue({
-      signOut: mockSignOut,
-    });
+    vi.mocked(useAuthenticator).mockReturnValue(
+      mockAuthenticator({
+        signOut: mockSignOut,
+      }),
+    );
 
-    useNavigate.mockReturnValue(mockNavigate);
+    vi.mocked(useNavigate).mockReturnValue(mockNavigate);
   });
 
   test('renders delete account section with title and button', () => {
@@ -108,7 +113,7 @@ describe('DeleteAccount', () => {
   });
 
   test('calls deleteCustomer, signOut, and navigate when confirmed', async () => {
-    deleteCustomer.mockResolvedValue();
+    vi.mocked(deleteCustomer).mockResolvedValue(axiosResponse(undefined));
 
     render(<DeleteAccount />);
 
@@ -137,7 +142,7 @@ describe('DeleteAccount', () => {
 
   test('handles deletion error gracefully', async () => {
     const error = new Error('Deletion failed');
-    deleteCustomer.mockRejectedValue(error);
+    vi.mocked(deleteCustomer).mockRejectedValue(error);
 
     render(<DeleteAccount />);
 
@@ -170,7 +175,7 @@ describe('DeleteAccount', () => {
   });
 
   test('disables delete button and shows spinner while deleting', async () => {
-    deleteCustomer.mockImplementation(() => new Promise(() => {})); // Never resolves
+    vi.mocked(deleteCustomer).mockImplementation(() => new Promise(() => {})); // Never resolves
 
     render(<DeleteAccount />);
 

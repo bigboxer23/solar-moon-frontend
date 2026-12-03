@@ -73,13 +73,13 @@ describe('ReportUtils', () => {
     beforeEach(() => {
       vi.clearAllMocks();
 
-      utils.getFormattedTime.mockReturnValue('2024-01-15 10:30 AM');
-      utils.roundToDecimals.mockImplementation(
-        (value: number, multiplier: number) =>
-          Math.round(value * multiplier) / multiplier,
+      vi.mocked(utils.getFormattedTime).mockReturnValue('2024-01-15 10:30 AM');
+      vi.mocked(utils.roundToDecimals).mockImplementation(
+        (value, multiplier) =>
+          Math.round(Number(value) * multiplier) / multiplier,
       );
-      utils.transformMultiLineForHTMLDisplay.mockImplementation(
-        (text: string) => text.replace(/\n/g, '<br>'),
+      vi.mocked(utils.transformMultiLineForHTMLDisplay).mockImplementation(
+        (text) => <span>{text}</span>,
       );
     });
 
@@ -182,8 +182,8 @@ describe('ReportUtils', () => {
       expect(utils.transformMultiLineForHTMLDisplay).toHaveBeenCalledWith(
         'Error message\nMulti-line error',
       );
-      expect(result[INFORMATIONAL_ERROR]).toBe(
-        'Error message<br>Multi-line error',
+      expect(result[INFORMATIONAL_ERROR]).toEqual(
+        <span>{'Error message\nMulti-line error'}</span>,
       );
 
       // Should return JSX element for display name with tooltip
@@ -451,8 +451,15 @@ describe('ReportUtils', () => {
       };
       const mockIntl = { formatNumber: vi.fn() };
 
-      utils.transformMultiLineForHTMLDisplay.mockReturnValue(
-        'Error message<br>Line 2',
+      const errorElement = (
+        <span>
+          Error message
+          <br />
+          Line 2
+        </span>
+      );
+      vi.mocked(utils.transformMultiLineForHTMLDisplay).mockReturnValue(
+        errorElement,
       );
 
       const row = {
@@ -464,7 +471,7 @@ describe('ReportUtils', () => {
       const result = transformRowData(row, mockDeviceMap, mockIntl);
 
       expect(React.isValidElement(result[DISPLAY_NAME])).toBe(true);
-      expect(result[INFORMATIONAL_ERROR]).toBe('Error message<br>Line 2');
+      expect(result[INFORMATIONAL_ERROR]).toBe(errorElement);
     });
   });
 

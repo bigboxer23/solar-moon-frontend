@@ -22,7 +22,7 @@ vi.mock('../../../../components/common/Button', () => {
     onClick: () => void;
     className: string;
     variant: string;
-    type: string;
+    type?: 'button' | 'submit' | 'reset';
   }) {
     return (
       <button

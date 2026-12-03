@@ -6,9 +6,7 @@ import CopyButton from '../../../components/common/CopyButton';
 
 vi.mock('usehooks-ts');
 
-const mockUseCopyToClipboard = useCopyToClipboard as vi.MockedFunction<
-  typeof useCopyToClipboard
->;
+const mockUseCopyToClipboard = vi.mocked(useCopyToClipboard);
 
 describe('CopyButton', () => {
   const mockCopy = vi.fn();

@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 
 import NewDeviceDialog from '../../../../components/views/site-management/NewDeviceDialog';
 import { addDevice } from '../../../../services/services';
+import type { Device } from '../../../../types/models';
 import { findSiteNameFromSiteId } from '../../../../utils/Utils';
+import { axiosResponse } from '../../../testUtils';
 
 vi.mock('../../../../services/services', () => ({
   addDevice: vi.fn(),
@@ -18,25 +21,28 @@ describe('NewDeviceDialog', () => {
   const mockSetDevices = vi.fn();
   const mockSetVersion = vi.fn();
 
-  const mockDevices = [
+  const mockDevices: Device[] = [
     {
       id: 'site-1',
       name: 'Test Site 1',
+      deviceName: 'Test Site 1',
       isSite: true,
     },
     {
       id: 'site-2',
       name: 'Test Site 2',
+      deviceName: 'Test Site 2',
       isSite: true,
     },
     {
       id: 'device-1',
       name: 'Test Device',
+      deviceName: 'Test Device',
       isSite: false,
     },
   ];
 
-  const defaultProps = {
+  const defaultProps: ComponentProps<typeof NewDeviceDialog> = {
     show: true,
     setShow: mockSetShow,
     devices: mockDevices,
@@ -47,18 +53,18 @@ describe('NewDeviceDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    findSiteNameFromSiteId.mockImplementation((id, devices) => {
+    vi.mocked(findSiteNameFromSiteId).mockImplementation((id, devices) => {
       const site = devices.find((d) => d.id === id);
-      return site ? site.name : 'Unknown Site';
+      return site?.name ?? 'Unknown Site';
     });
-    addDevice.mockResolvedValue({
-      data: {
+    vi.mocked(addDevice).mockResolvedValue(
+      axiosResponse({
         id: 'new-device-1',
         deviceName: 'new-device',
         name: 'New Device',
         siteId: 'site-1',
-      },
-    });
+      }),
+    );
   });
 
   test('renders modal when show is true', () => {
@@ -103,7 +109,7 @@ describe('NewDeviceDialog', () => {
     const closeButton = closeButtons.find((button) =>
       button.className.includes('Button-icon'),
     );
-    fireEvent.click(closeButton);
+    fireEvent.click(closeButton!);
 
     expect(mockSetShow).toHaveBeenCalledWith(false);
   });
@@ -190,7 +196,7 @@ describe('NewDeviceDialog', () => {
   });
 
   test('handles creation error gracefully', async () => {
-    addDevice.mockRejectedValue(new Error('Creation failed'));
+    vi.mocked(addDevice).mockRejectedValue(new Error('Creation failed'));
 
     render(<NewDeviceDialog {...defaultProps} />);
 
@@ -263,7 +269,7 @@ describe('NewDeviceDialog', () => {
 
     // Submit the form by pressing enter on the form itself
     const form = screen.getByRole('dialog').querySelector('form');
-    fireEvent.submit(form);
+    fireEvent.submit(form!);
 
     await waitFor(() => {
       expect(addDevice).toHaveBeenCalled();

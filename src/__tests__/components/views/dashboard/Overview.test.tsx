@@ -8,6 +8,7 @@ import Overview from '../../../../components/views/dashboard/Overview';
 import * as searchService from '../../../../services/search';
 import * as services from '../../../../services/services';
 import * as utils from '../../../../utils/Utils';
+import { axiosResponse, numberField } from '../../../testUtils';
 
 // Mock child components
 vi.mock('../../../../components/common/CurrentPowerBlock', () => {
@@ -135,14 +136,10 @@ vi.mock('../../../../components/device-block/StackedTotAvg', () => {
 
 vi.mock('../../../../components/views/dashboard/OverviewChart', () => {
   const MockOverviewChart = function ({
-    _overviewData,
-    _sitesData,
     timeIncrement,
     startDate,
     setStartDate,
   }: {
-    _overviewData: unknown;
-    _sitesData: unknown;
     timeIncrement: number;
     startDate: Date;
     setStartDate: (date: Date) => void;
@@ -165,14 +162,10 @@ vi.mock('../../../../components/views/dashboard/OverviewSiteList', () => {
     sites,
     devices,
     alerts,
-    _sitesGraphData,
-    _timeIncrement,
   }: {
     sites: unknown[];
     devices: unknown[];
     alerts: unknown[];
-    _sitesGraphData: unknown;
-    _timeIncrement: number;
   }) {
     return (
       <div data-testid='overview-site-list'>
@@ -356,34 +349,34 @@ describe('Overview', () => {
     vi.clearAllMocks();
 
     // Mock utility functions
-    (utils.useStickyState as vi.Mock).mockImplementation((defaultValue) => [
+    vi.mocked(utils.useStickyState).mockImplementation((defaultValue) => [
       defaultValue,
       vi.fn(),
     ]);
-    (utils.getRoundedTimeFromOffset as vi.Mock).mockReturnValue(
-      new Date('2024-01-01').getTime(),
+    vi.mocked(utils.getRoundedTimeFromOffset).mockReturnValue(
+      new Date('2024-01-01'),
     );
-    (utils.sortDevices as vi.Mock).mockImplementation((a, b) =>
+    vi.mocked(utils.sortDevices).mockImplementation((a, b) =>
       (a.name || '').localeCompare(b.name || ''),
     );
 
     // Mock search service functions
-    (searchService.getAggregationValue as vi.Mock).mockImplementation(
-      (data, _type) => data?.value || 0,
+    vi.mocked(searchService.getAggregationValue).mockImplementation(
+      (data, _type) => numberField(data, 'value') || 0,
     );
-    (searchService.parseMaxData as vi.Mock).mockImplementation((data) => {
+    vi.mocked(searchService.parseMaxData).mockImplementation((data) => {
       const maxValue = data?.aggregations?.max?.value;
       return maxValue || 0;
     });
-    (searchService.parseCurrentPower as vi.Mock).mockImplementation((data) => {
+    vi.mocked(searchService.parseCurrentPower).mockImplementation((data) => {
       const currentValue = data?.aggregations?.current?.value;
       return currentValue || 0;
     });
 
     // Mock successful service call
-    (services.getOverviewData as vi.Mock).mockResolvedValue({
-      data: mockOverviewData,
-    });
+    vi.mocked(services.getOverviewData).mockResolvedValue(
+      axiosResponse(mockOverviewData),
+    );
   });
 
   describe('Loading States', () => {
@@ -394,7 +387,7 @@ describe('Overview', () => {
     });
 
     test('shows error state on API failure', async () => {
-      (services.getOverviewData as vi.Mock).mockRejectedValue(
+      vi.mocked(services.getOverviewData).mockRejectedValue(
         new Error('API Error'),
       );
 
@@ -423,9 +416,7 @@ describe('Overview', () => {
 
     test('calls getOverviewData with correct parameters', async () => {
       const mockStartDate = new Date('2024-01-01');
-      (utils.getRoundedTimeFromOffset as vi.Mock).mockReturnValue(
-        mockStartDate.getTime(),
-      );
+      vi.mocked(utils.getRoundedTimeFromOffset).mockReturnValue(mockStartDate);
 
       renderWithProviders(<Overview setTrialDate={mockSetTrialDate} />);
 
@@ -492,7 +483,7 @@ describe('Overview', () => {
       });
 
       const [alertComponent] = screen.getAllByTestId('stacked-alerts-info');
-      fireEvent.click(alertComponent);
+      fireEvent.click(alertComponent!);
 
       expect(mockNavigate).toHaveBeenCalledWith('/alerts');
     });
@@ -562,7 +553,7 @@ describe('Overview', () => {
   describe('Time Increment Changes', () => {
     test('updates time increment and refetches data', async () => {
       const mockSetTimeIncrement = vi.fn();
-      (utils.useStickyState as vi.Mock).mockReturnValue([
+      vi.mocked(utils.useStickyState).mockReturnValue([
         'day',
         mockSetTimeIncrement,
       ]);
@@ -581,7 +572,7 @@ describe('Overview', () => {
 
     test('updates start date when time increment changes', async () => {
       const mockSetTimeIncrement = vi.fn();
-      (utils.useStickyState as vi.Mock).mockReturnValue([
+      vi.mocked(utils.useStickyState).mockReturnValue([
         'day',
         mockSetTimeIncrement,
       ]);
@@ -603,9 +594,9 @@ describe('Overview', () => {
   describe('No Devices Redirect', () => {
     test('redirects to manage page when no devices', async () => {
       const noDevicesData = { ...mockOverviewData, devices: [] };
-      (services.getOverviewData as vi.Mock).mockResolvedValue({
-        data: noDevicesData,
-      });
+      vi.mocked(services.getOverviewData).mockResolvedValue(
+        axiosResponse(noDevicesData),
+      );
 
       // Mock window.location.href
       delete (window as { location?: unknown }).location;
