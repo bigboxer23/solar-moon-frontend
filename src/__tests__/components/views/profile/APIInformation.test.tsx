@@ -1,8 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { AxiosResponse } from 'axios';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 
+import type Button from '../../../../components/common/Button';
 import APIInformation from '../../../../components/views/profile/APIInformation';
 import { updateCustomer } from '../../../../services/services';
+import type { Customer } from '../../../../types/models';
+import { axiosResponse } from '../../../testUtils';
 
 // Mock dependencies
 vi.mock('../../../../services/services', () => ({
@@ -10,7 +15,7 @@ vi.mock('../../../../services/services', () => ({
 }));
 
 vi.mock('../../../../components/common/CopyButton', () => {
-  const MockCopyButton = function ({ title }) {
+  const MockCopyButton = function ({ title }: { title?: string }) {
     return <button>{title}</button>;
   };
   return { default: MockCopyButton };
@@ -21,18 +26,14 @@ vi.mock('../../../../components/common/Button', () => {
     children,
     onClick,
     className,
-    id,
-    type,
     variant,
-    ...props
-  }) {
+    buttonProps,
+  }: ComponentProps<typeof Button>) {
     return (
       <button
         className={`Button-${variant} ${className}`}
-        id={id}
         onClick={onClick}
-        type={type}
-        {...props}
+        {...buttonProps}
       >
         {children}
       </button>
@@ -42,7 +43,7 @@ vi.mock('../../../../components/common/Button', () => {
 });
 
 describe('APIInformation', () => {
-  const mockCustomerData = {
+  const mockCustomerData: Customer = {
     id: '123',
     accessKey: 'test-access-key-123',
     email: 'test@example.com',
@@ -103,7 +104,8 @@ describe('APIInformation', () => {
   test('handles undefined customer data', () => {
     render(
       <APIInformation
-        customerData={undefined}
+        // The component guards against missing data, which the types forbid.
+        customerData={undefined as unknown as Customer}
         setCustomerData={mockSetCustomerData}
       />,
     );
@@ -153,9 +155,9 @@ describe('APIInformation', () => {
   });
 
   test('calls updateCustomer when revoke key is confirmed', async () => {
-    updateCustomer.mockResolvedValue({
-      data: { ...mockCustomerData, accessKey: '' },
-    });
+    vi.mocked(updateCustomer).mockResolvedValue(
+      axiosResponse({ ...mockCustomerData, accessKey: '' }),
+    );
 
     render(
       <APIInformation
@@ -184,7 +186,9 @@ describe('APIInformation', () => {
 
   test('updates customer data when updateCustomer succeeds', async () => {
     const updatedCustomerData = { ...mockCustomerData, accessKey: '' };
-    updateCustomer.mockResolvedValue({ data: updatedCustomerData });
+    vi.mocked(updateCustomer).mockResolvedValue(
+      axiosResponse(updatedCustomerData),
+    );
 
     render(
       <APIInformation
@@ -206,11 +210,11 @@ describe('APIInformation', () => {
 
   test('shows loading spinner when request is in progress', async () => {
     // Create a promise that we can resolve later
-    let resolvePromise;
-    const updatePromise = new Promise((resolve) => {
+    let resolvePromise: (value: AxiosResponse<Customer>) => void = () => {};
+    const updatePromise = new Promise<AxiosResponse<Customer>>((resolve) => {
       resolvePromise = resolve;
     });
-    updateCustomer.mockReturnValue(updatePromise);
+    vi.mocked(updateCustomer).mockReturnValue(updatePromise);
 
     render(
       <APIInformation
@@ -235,14 +239,14 @@ describe('APIInformation', () => {
     });
 
     // Resolve the promise to complete the test
-    resolvePromise({ data: { ...mockCustomerData, accessKey: '' } });
+    resolvePromise(axiosResponse({ ...mockCustomerData, accessKey: '' }));
     await waitFor(() => {
       expect(mockSetCustomerData).toHaveBeenCalled();
     });
   });
 
   test('handles updateCustomer API error gracefully', async () => {
-    updateCustomer.mockRejectedValue(new Error('API Error'));
+    vi.mocked(updateCustomer).mockRejectedValue(new Error('API Error'));
 
     render(
       <APIInformation

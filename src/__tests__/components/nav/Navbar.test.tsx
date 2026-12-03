@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 
 import Navbar from '../../../components/nav/Navbar';
 import * as utils from '../../../utils/Utils';
+import { mockAuthenticator } from '../../testUtils';
 
 // Mock the external dependencies
 vi.mock('@aws-amplify/ui-react', () => ({
@@ -40,23 +41,25 @@ const renderWithRouter = (component: ReactElement, initialRoute = '/') => {
 };
 
 describe('Navbar', () => {
-  const mockUser = { username: 'testuser' };
+  const mockUser = { username: 'testuser', userId: 'user-1' };
   const mockSignOut = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     // Mock useAuthenticator
-    (useAuthenticator as vi.Mock).mockReturnValue({
-      user: mockUser,
-      signOut: mockSignOut,
-    });
+    vi.mocked(useAuthenticator).mockReturnValue(
+      mockAuthenticator({
+        user: mockUser,
+        signOut: mockSignOut,
+      }),
+    );
 
     // Mock getDaysLeftInTrial
-    (utils.getDaysLeftInTrial as vi.Mock).mockReturnValue('5 days left');
+    vi.mocked(utils.getDaysLeftInTrial).mockReturnValue('5 days left');
 
     // Mock useStickyState
-    (utils.useStickyState as vi.Mock).mockReturnValue(['', vi.fn()]);
+    vi.mocked(utils.useStickyState).mockReturnValue(['', vi.fn()]);
   });
 
   describe('Desktop Navigation', () => {

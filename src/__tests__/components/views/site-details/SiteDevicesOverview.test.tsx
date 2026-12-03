@@ -324,36 +324,30 @@ describe('SiteDevicesOverview', () => {
     vi.clearAllMocks();
 
     // Setup mocks
-    (getRoundedTimeFromOffset as vi.Mock).mockReturnValue(
-      new Date('2023-01-01'),
-    );
-    (getDisplayName as vi.Mock).mockImplementation(
-      (device: Device) => device.name,
-    );
-    (getBucketSize as vi.Mock).mockReturnValue('1m');
-    (parseSearchReturn as vi.Mock).mockImplementation(
-      (data: SearchResponse) => data,
-    );
-    (getInformationalErrorInfo as vi.Mock).mockReturnValue([]);
-    (parseCurrentPower as vi.Mock).mockImplementation(
+    vi.mocked(getRoundedTimeFromOffset).mockReturnValue(new Date('2023-01-01'));
+    vi.mocked(getDisplayName).mockImplementation((device) => device?.name);
+    vi.mocked(getBucketSize).mockReturnValue('1m');
+    vi.mocked(parseSearchReturn).mockReturnValue([]);
+    vi.mocked(getInformationalErrorInfo).mockReturnValue(null);
+    vi.mocked(parseCurrentPower).mockImplementation(
       (data: SearchResponse) => data?.aggregations?.power?.value || 0,
     );
-    (parseMaxData as vi.Mock).mockImplementation(
+    vi.mocked(parseMaxData).mockImplementation(
       (data: SearchResponse) => data?.aggregations?.power?.value || 0,
     );
-    (parseCurrentAmperage as vi.Mock).mockImplementation(
+    vi.mocked(parseCurrentAmperage).mockImplementation(
       (data: SearchResponse) => data?.aggregations?.amperage?.value || 0,
     );
-    (parseCurrentVoltage as vi.Mock).mockImplementation(
+    vi.mocked(parseCurrentVoltage).mockImplementation(
       (data: SearchResponse) => data?.aggregations?.voltage?.value || 0,
     );
-    (getAggregationValue as vi.Mock).mockImplementation(
-      (data: SearchResponse, type: string) => {
-        if (type === 'avg') return data?.aggregations?.avg?.value || 0;
-        if (type === 'total') return data?.aggregations?.total?.value || 0;
-        return 0;
-      },
-    );
+    vi.mocked(getAggregationValue).mockImplementation((data, type: string) => {
+      const aggregations =
+        data && 'aggregations' in data ? data.aggregations : {};
+      if (type === 'avg') return aggregations.avg?.value || 0;
+      if (type === 'total') return aggregations.total?.value || 0;
+      return 0;
+    });
   });
 
   test('renders main container with correct CSS classes', () => {

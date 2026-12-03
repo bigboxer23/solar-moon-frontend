@@ -1,5 +1,6 @@
 import { useAuthenticator, useTheme } from '@aws-amplify/ui-react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
 import { SignInFooter } from '../../../components/login/SignInFooter';
@@ -39,7 +40,7 @@ vi.mock('@aws-amplify/ui-react', () => ({
 }));
 
 describe('SignInFooter', () => {
-  let mockToForgotPassword: vi.Mock;
+  let mockToForgotPassword: Mock;
 
   beforeEach(() => {
     mockToForgotPassword = vi.fn();

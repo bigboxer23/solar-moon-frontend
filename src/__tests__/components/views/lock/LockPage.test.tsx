@@ -23,7 +23,7 @@ vi.mock('../../../../components/common/Button', () => {
     onClick?: () => void;
     className?: string;
     variant?: string;
-    buttonProps?: Record<string, unknown>;
+    buttonProps?: React.ButtonHTMLAttributes<HTMLButtonElement>;
   }) {
     return (
       <button
@@ -31,7 +31,7 @@ vi.mock('../../../../components/common/Button', () => {
         data-testid='submit-button'
         data-variant={variant}
         onClick={onClick}
-        type={buttonProps?.type as string}
+        type={buttonProps?.type}
       >
         {children}
       </button>
@@ -97,7 +97,7 @@ describe('LockPage', () => {
     delete process.env.VITE_ACCESS_CODE;
 
     // Default mock
-    useStickyState.mockReturnValue([null, mockSetUnlocked]);
+    vi.mocked(useStickyState).mockReturnValue([null, mockSetUnlocked]);
   });
 
   afterEach(() => {

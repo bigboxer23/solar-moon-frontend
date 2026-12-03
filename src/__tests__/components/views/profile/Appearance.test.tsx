@@ -5,7 +5,7 @@ import Appearance from '../../../../components/views/profile/Appearance';
 
 // Mock ThemeSelector component
 vi.mock('../../../../components/common/ThemeSelector', () => {
-  const MockThemeSelector = function ({ extended }) {
+  const MockThemeSelector = function ({ extended }: { extended: boolean }) {
     return (
       <div data-extended={extended.toString()} data-testid='theme-selector'>
         ThemeSelector Component
@@ -83,14 +83,14 @@ describe('Appearance', () => {
     const { container } = render(<Appearance />);
 
     // Check the overall structure
-    const mainDiv = container.firstChild;
+    const mainDiv = container.firstElementChild;
     expect(mainDiv).toHaveClass('fade-in');
 
     // Check header structure
-    const headerDiv = mainDiv.querySelector('.mb-8');
+    const headerDiv = mainDiv!.querySelector('.mb-8');
     expect(headerDiv).toBeInTheDocument();
 
-    const titleSpan = headerDiv.querySelector('span');
+    const titleSpan = headerDiv!.querySelector('span');
     expect(titleSpan).toHaveTextContent('Appearance');
 
     // Check ThemeSelector is rendered

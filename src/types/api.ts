@@ -110,7 +110,21 @@ export type MappingsResponse = Mapping[];
 
 export type CustomerResponse = Customer;
 
-export type AlarmsResponse = Alarm[];
+/** An alarm as the alarms endpoint returns it. */
+export interface AlertData {
+  alarmId: string;
+  deviceId: string;
+  deviceName: string;
+  deviceSite: string;
+  siteId: string;
+  state: number;
+  startDate: number;
+  endDate: number;
+  message: string;
+  deviceDisabled?: boolean;
+}
+
+export type AlarmsResponse = AlertData[];
 
 export interface CheckoutSessionResponse {
   url?: string;

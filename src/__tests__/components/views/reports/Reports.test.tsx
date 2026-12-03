@@ -1,13 +1,22 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
+import type { Dispatch, ReactElement, ReactNode, SetStateAction } from 'react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
 import Reports from '../../../../components/views/reports/Reports';
+import type { RowData } from '../../../../components/views/reports/ReportUtils';
 import * as reportUtils from '../../../../components/views/reports/ReportUtils';
 import * as services from '../../../../services/services';
+import type { SearchResponse } from '../../../../types/api';
+import type { Device } from '../../../../types/models';
 import * as utils from '../../../../utils/Utils';
+import { axiosResponse } from '../../../testUtils';
+
+type SearchParamState = [string, Dispatch<SetStateAction<string>>];
+
+const firstValue = (value: unknown): unknown =>
+  Array.isArray(value) ? value[0] : value;
 
 // Mock child components
 vi.mock('../../../../components/common/Loader', () => {
@@ -29,9 +38,6 @@ vi.mock('../../../../components/views/reports/SearchBar', () => {
   const MockSearchBar = function ({
     siteId,
     deviceId,
-    _start,
-    _end,
-    _filterErrors,
     setSiteId,
     setDeviceId,
     setStart,
@@ -214,16 +220,29 @@ const renderWithProviders = (
 };
 
 describe('Reports', () => {
-  const mockDevices = [
-    { id: 'site-1', name: 'Site A', isSite: true },
-    { id: 'site-2', name: 'Site B', isSite: true },
-    { id: 'device-1', name: 'Device 1', isSite: false, siteId: 'site-1' },
-    { id: 'device-2', name: 'Device 2', isSite: false, siteId: 'site-2' },
+  const mockDevices: Device[] = [
+    { id: 'site-1', name: 'Site A', deviceName: 'Site A', isSite: true },
+    { id: 'site-2', name: 'Site B', deviceName: 'Site B', isSite: true },
+    {
+      id: 'device-1',
+      name: 'Device 1',
+      deviceName: 'Device 1',
+      isSite: false,
+      siteId: 'site-1',
+    },
+    {
+      id: 'device-2',
+      name: 'Device 2',
+      deviceName: 'Device 2',
+      isSite: false,
+      siteId: 'site-2',
+    },
   ];
 
-  const mockReportData = {
+  const mockReportData: SearchResponse = {
+    aggregations: {},
     hits: {
-      total: { value: 1000 },
+      total: { value: 1000, relation: 'eq' },
       hits: [
         {
           fields: {
@@ -261,7 +280,7 @@ describe('Reports', () => {
     },
   };
 
-  const mockProcessedRows = [
+  const mockProcessedRows: RowData[] = [
     {
       '@timestamp': '2024-01-15T10:30:00Z',
       time: '10:30 AM',
@@ -310,53 +329,60 @@ describe('Reports', () => {
     });
 
     // Mock utility functions
-    utils.useSearchParamState.mockImplementation((defaultValue) => [
+    vi.mocked(utils.useSearchParamState).mockImplementation((defaultValue) => [
       defaultValue,
       vi.fn(),
     ]);
-    utils.getDeviceIdToNameMap.mockReturnValue({
+    vi.mocked(utils.getDeviceIdToNameMap).mockReturnValue({
       'site-1': 'Site A',
       'site-2': 'Site B',
       'device-1': 'Device 1',
       'device-2': 'Device 2',
     });
-    utils.getRoundedTime.mockImplementation(
+    vi.mocked(utils.getRoundedTime).mockImplementation(
       (isEnd, _offset) =>
         new Date(isEnd ? '2024-01-15T23:59:59Z' : '2024-01-15T00:00:00Z'),
     );
-    utils.getFormattedShortTime.mockReturnValue('10:30 AM');
-    utils.getFormattedTime.mockReturnValue('January 15, 2024 10:30 AM');
-    utils.getWeatherIcon.mockReturnValue('☀️');
-    utils.isXS.mockReturnValue(false);
-    utils.roundToDecimals.mockImplementation(
-      (value, multiplier) => Math.round(value * multiplier) / multiplier,
+    vi.mocked(utils.getFormattedShortTime).mockReturnValue('10:30 AM');
+    vi.mocked(utils.getFormattedTime).mockReturnValue(
+      'January 15, 2024 10:30 AM',
     );
-    utils.roundTwoDigit.mockImplementation(
+    vi.mocked(utils.getWeatherIcon).mockReturnValue('☀️');
+    vi.mocked(utils.isXS).mockReturnValue(false);
+    vi.mocked(utils.roundToDecimals).mockImplementation(
+      (value, multiplier) =>
+        Math.round(Number(value) * multiplier) / multiplier,
+    );
+    vi.mocked(utils.roundTwoDigit).mockImplementation(
       (value) => Math.round(value * 100) / 100,
     );
-    reportUtils.transformRowData.mockImplementation(
+    vi.mocked(reportUtils.transformRowData).mockImplementation(
       (fields, _deviceMap, _intl) => {
         // Call the time formatter functions when they would be called in the real component
-        if (utils.isXS()) {
-          utils.getFormattedShortTime(new Date(fields['@timestamp'][0]));
+        const timestamp = String(firstValue(fields['@timestamp']));
+        if (utils.isXS({ current: [window.innerWidth, window.innerHeight] })) {
+          utils.getFormattedShortTime(new Date(timestamp));
         } else {
-          utils.getFormattedTime(new Date(fields['@timestamp'][0]));
+          utils.getFormattedTime(new Date(timestamp));
         }
 
         return (
-          mockProcessedRows.find(
-            (row) => row['@timestamp'] === fields['@timestamp'][0],
-          ) || mockProcessedRows[0]
+          mockProcessedRows.find((row) => row['@timestamp'] === timestamp) ??
+          mockProcessedRows[0]!
         );
       },
     );
-    reportUtils.sortRowData.mockImplementation((a, b) =>
-      a['@timestamp'].localeCompare(b['@timestamp']),
+    vi.mocked(reportUtils.sortRowData).mockImplementation((a, b) =>
+      String(a['@timestamp']).localeCompare(String(b['@timestamp'])),
     );
 
     // Mock successful service calls
-    services.getDevices.mockResolvedValue({ data: mockDevices });
-    services.getDataPage.mockResolvedValue({ data: mockReportData });
+    vi.mocked(services.getDevices).mockResolvedValue(
+      axiosResponse(mockDevices),
+    );
+    vi.mocked(services.getDataPage).mockResolvedValue(
+      axiosResponse(mockReportData),
+    );
   });
 
   describe('Initial Loading and Setup', () => {
@@ -434,7 +460,7 @@ describe('Reports', () => {
     });
 
     test('handles API errors gracefully', async () => {
-      services.getDataPage.mockRejectedValue(new Error('API Error'));
+      vi.mocked(services.getDataPage).mockRejectedValue(new Error('API Error'));
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
       renderWithProviders(<Reports />);
@@ -451,10 +477,12 @@ describe('Reports', () => {
   describe('Search Parameter Integration', () => {
     test('fetches new data when site ID changes', async () => {
       const mockSetSiteId = vi.fn();
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'siteId') return ['all', mockSetSiteId];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'siteId') return ['all', mockSetSiteId];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -470,10 +498,12 @@ describe('Reports', () => {
 
     test('fetches new data when device ID changes', async () => {
       const mockSetDeviceId = vi.fn();
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'deviceId') return ['all', mockSetDeviceId];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'deviceId') return ['all', mockSetDeviceId];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -490,13 +520,15 @@ describe('Reports', () => {
     test('fetches new data when date range changes', async () => {
       const mockSetStart = vi.fn();
       const mockSetEnd = vi.fn();
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'start')
-          return [new Date('2024-01-01').getTime().toString(), mockSetStart];
-        if (param === 'end')
-          return [new Date('2024-01-31').getTime().toString(), mockSetEnd];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'start')
+            return [new Date('2024-01-01').getTime().toString(), mockSetStart];
+          if (param === 'end')
+            return [new Date('2024-01-31').getTime().toString(), mockSetEnd];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -526,7 +558,8 @@ describe('Reports', () => {
       });
 
       // Clear the initial calls to getDataPage
-      const initialCallCount = services.getDataPage.mock.calls.length;
+      const initialCallCount = vi.mocked(services.getDataPage).mock.calls
+        .length;
 
       const refreshButton = screen.getByText('Refresh');
       fireEvent.click(refreshButton);
@@ -553,10 +586,12 @@ describe('Reports', () => {
     });
 
     test('adds informational error column when filter errors is true', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'err') return ['true', vi.fn()];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'err') return ['true', vi.fn()];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -569,14 +604,15 @@ describe('Reports', () => {
     });
 
     test('displays empty state when no data', async () => {
-      services.getDataPage.mockResolvedValue({
-        data: {
+      vi.mocked(services.getDataPage).mockResolvedValue(
+        axiosResponse({
+          aggregations: {},
           hits: {
-            total: { value: 0 },
+            total: { value: 0, relation: 'eq' },
             hits: [],
           },
-        },
-      });
+        }),
+      );
 
       renderWithProviders(<Reports />);
 
@@ -592,10 +628,12 @@ describe('Reports', () => {
 
   describe('Navigation Links', () => {
     test('renders back to dashboard link when siteId is ALL', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'siteId') return ['all', vi.fn()];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'siteId') return ['all', vi.fn()];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -605,10 +643,12 @@ describe('Reports', () => {
     });
 
     test('renders back to specific site link when siteId is specific', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'siteId') return ['site-1', vi.fn()];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'siteId') return ['site-1', vi.fn()];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -618,10 +658,12 @@ describe('Reports', () => {
     });
 
     test('navigation link has correct href for dashboard', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'siteId') return ['all', vi.fn()];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'siteId') return ['all', vi.fn()];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -632,10 +674,12 @@ describe('Reports', () => {
     });
 
     test('navigation link has correct href for specific site', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        if (param === 'siteId') return ['site-123', vi.fn()];
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          if (param === 'siteId') return ['site-123', vi.fn()];
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -669,7 +713,7 @@ describe('Reports', () => {
 
   describe('Responsive Design', () => {
     test('uses short time format on mobile', async () => {
-      utils.isXS.mockReturnValue(true);
+      vi.mocked(utils.isXS).mockReturnValue(true);
 
       renderWithProviders(<Reports />);
 
@@ -681,7 +725,7 @@ describe('Reports', () => {
     });
 
     test('uses full time format on desktop', async () => {
-      utils.isXS.mockReturnValue(false);
+      vi.mocked(utils.isXS).mockReturnValue(false);
 
       renderWithProviders(<Reports />);
 
@@ -692,7 +736,7 @@ describe('Reports', () => {
     });
 
     test('adjusts column widths based on screen size', async () => {
-      utils.isXS.mockReturnValue(true);
+      vi.mocked(utils.isXS).mockReturnValue(true);
 
       renderWithProviders(<Reports />);
 
@@ -733,10 +777,10 @@ describe('Reports', () => {
     test('does not load more data when already loading', async () => {
       // First call resolves, second call never resolves to simulate loading state
       let callCount = 0;
-      services.getDataPage.mockImplementation(() => {
+      vi.mocked(services.getDataPage).mockImplementation(() => {
         callCount++;
         if (callCount === 1) {
-          return Promise.resolve({ data: mockReportData });
+          return Promise.resolve(axiosResponse(mockReportData));
         }
         return new Promise(() => {}); // Never resolves
       });
@@ -769,14 +813,15 @@ describe('Reports', () => {
 
     test('does not load more data when all data is loaded', async () => {
       // Mock data where all rows are already loaded
-      services.getDataPage.mockResolvedValue({
-        data: {
+      vi.mocked(services.getDataPage).mockResolvedValue(
+        axiosResponse({
+          aggregations: {},
           hits: {
-            total: { value: 2 },
+            total: { value: 2, relation: 'eq' },
             hits: mockReportData.hits.hits,
           },
-        },
-      });
+        }),
+      );
 
       renderWithProviders(<Reports />);
 
@@ -803,16 +848,18 @@ describe('Reports', () => {
 
   describe('Component Integration', () => {
     test('passes correct props to SearchBar', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        const values = {
-          siteId: ['test-site', vi.fn()],
-          deviceId: ['test-device', vi.fn()],
-          start: [123456789, vi.fn()],
-          end: [987654321, vi.fn()],
-          err: ['true', vi.fn()],
-        };
-        return values[param] || [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          const values: Record<string, SearchParamState> = {
+            siteId: ['test-site', vi.fn()],
+            deviceId: ['test-device', vi.fn()],
+            start: ['123456789', vi.fn()],
+            end: ['987654321', vi.fn()],
+            err: ['true', vi.fn()],
+          };
+          return values[param] ?? [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 
@@ -826,13 +873,15 @@ describe('Reports', () => {
     });
 
     test('passes correct props to DownloadReportButton', async () => {
-      utils.useSearchParamState.mockImplementation((defaultValue, param) => {
-        const values = {
-          siteId: ['download-site', vi.fn()],
-          deviceId: ['download-device', vi.fn()],
-        };
-        return values[param] || [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useSearchParamState).mockImplementation(
+        (defaultValue, param) => {
+          const values: Record<string, SearchParamState> = {
+            siteId: ['download-site', vi.fn()],
+            deviceId: ['download-device', vi.fn()],
+          };
+          return values[param] ?? [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<Reports />);
 

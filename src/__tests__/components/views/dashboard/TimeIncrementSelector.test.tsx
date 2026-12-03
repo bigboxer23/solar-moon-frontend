@@ -93,17 +93,15 @@ describe('TimeIncrementSelector', () => {
     vi.clearAllMocks();
 
     // Set up the timeIncrementToText mock to return specific values
-    timeIncrementToText.mockImplementation(
-      (increment: string, withS: boolean) => {
-        const mapping: Record<string, string> = {
-          day: withS ? 'Days' : 'Day',
-          week: withS ? 'Weeks' : 'Week',
-          month: withS ? 'Months' : 'Month',
-          year: withS ? 'Years' : 'Year',
-        };
-        return mapping[increment] || increment;
-      },
-    );
+    vi.mocked(timeIncrementToText).mockImplementation((increment, withS) => {
+      const mapping: Record<string, string> = {
+        day: withS ? 'Days' : 'Day',
+        week: withS ? 'Weeks' : 'Week',
+        month: withS ? 'Months' : 'Month',
+        year: withS ? 'Years' : 'Year',
+      };
+      return mapping[String(increment)] || String(increment);
+    });
   });
 
   test('renders main container with correct CSS class', () => {
@@ -286,7 +284,7 @@ describe('TimeIncrementSelector', () => {
     const { rerender } = render(
       <TimeIncrementSelector
         setTimeIncrement={mockSetTimeIncrement}
-        timeIncrement={DAY as unknown as number}
+        timeIncrement={DAY}
       />,
     );
 
@@ -298,7 +296,7 @@ describe('TimeIncrementSelector', () => {
     rerender(
       <TimeIncrementSelector
         setTimeIncrement={mockSetTimeIncrement}
-        timeIncrement={MONTH as unknown as number}
+        timeIncrement={MONTH}
       />,
     );
 
@@ -361,17 +359,18 @@ describe('TimeIncrementSelector', () => {
   test('renders correctly with all four time increment options', () => {
     const timeIncrements = [DAY, WEEK, MONTH, YEAR];
 
-    timeIncrements.forEach((timeIncrement: string) => {
+    timeIncrements.forEach((timeIncrement) => {
       const { rerender } = render(
         <TimeIncrementSelector
           setTimeIncrement={mockSetTimeIncrement}
-          timeIncrement={timeIncrement as unknown as number}
+          timeIncrement={timeIncrement}
         />,
       );
 
       const menuButton = screen.getByTestId('menu-button-component');
-      const expectedText =
-        timeIncrement.charAt(0).toUpperCase() + timeIncrement.slice(1);
+      // The mocked constants are lowercase names, e.g. 'day'.
+      const name = String(timeIncrement);
+      const expectedText = name.charAt(0).toUpperCase() + name.slice(1);
       expect(menuButton).toHaveTextContent(`${expectedText}⬇️`);
 
       rerender(<div />); // Clean up

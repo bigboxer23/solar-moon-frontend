@@ -249,7 +249,7 @@ export default function SiteDetails({
         </div>
         <SiteDetailsGraph
           devices={devices}
-          graphData={graphData as StackedChartDataPoint[]}
+          graphData={graphData as StackedChartDataPoint[] | undefined}
           graphType={graphType}
           setGraphType={setGraphTypeWrapper}
           setStartDate={setStartDate}

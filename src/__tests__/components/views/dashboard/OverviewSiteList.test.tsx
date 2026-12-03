@@ -9,61 +9,21 @@ import {
   parseCurrentPower,
   parseMaxData,
 } from '../../../../services/search';
+import type { SitesOverviewData } from '../../../../types/api';
+import type { WeatherData } from '../../../../types/chart';
+import type { Alarm, Device } from '../../../../types/models';
 import { getRoundedTimeFromOffset } from '../../../../utils/Utils';
-
-interface Device {
-  site: string;
-  disabled: boolean;
-}
-
-interface Alert {
-  siteId: string;
-  state: number;
-}
-
-interface Site {
-  id: string;
-  name: string;
-  city?: string;
-  state?: string;
-}
-
-interface TimeSeries {
-  timestamp: number;
-  value: number;
-}
-
-interface Weather {
-  temp: number;
-}
-
-interface SiteGraphData {
-  timeSeries: TimeSeries[];
-  weeklyMaxPower: number;
-  avg: number;
-  total: number;
-  weather: Weather;
-}
-
-interface SitesGraphDataMap {
-  [key: string]: SiteGraphData;
-}
-
-interface TimeIncrement {
-  days: number;
-}
+import { makeAlarm, makeDevice, searchResponse } from '../../../testUtils';
 
 // Mock search services
 vi.mock('../../../../services/search', () => ({
   AVG_AGGREGATION: 'avg',
   TOTAL_AGGREGATION: 'total',
-  getAggregationValue: vi.fn(
-    (data: { value: number } | undefined, type: string) => {
-      if (type === 'avg') return 1500;
-      if (type === 'total') return 5000;
-      return 0;
-    },
-  ),
+  getAggregationValue: vi.fn((_data: unknown, type: string) => {
+    if (type === 'avg') return 1500;
+    if (type === 'total') return 5000;
+    return 0;
+  }),
   getBucketSize: vi.fn(() => '1m'),
   getInformationalErrorInfo: vi.fn(() => []),
   parseCurrentPower: vi.fn(() => 2500),
@@ -107,7 +67,7 @@ vi.mock('../../../../components/common/WeatherBlock', () => {
     className,
     wrapperClassName,
   }: {
-    weather?: Weather;
+    weather?: WeatherData;
     className?: string;
     wrapperClassName?: string;
   }) {
@@ -117,7 +77,7 @@ vi.mock('../../../../components/common/WeatherBlock', () => {
         data-testid='weather-block'
         data-wrapper-class={wrapperClassName}
       >
-        Weather: {weather?.temp || 'N/A'}
+        Weather: {weather?.temperature || 'N/A'}
       </div>
     );
   };
@@ -238,70 +198,70 @@ const renderWithRouter = (component: React.ReactElement) => {
 };
 
 describe('OverviewSiteList', () => {
-  const mockSites: Site[] = [
+  const mockSites: Device[] = [
     {
       id: 'site1',
       name: 'Solar Farm 1',
+      deviceName: 'Solar Farm 1',
       city: 'Phoenix',
       state: 'AZ',
     },
     {
       id: 'site2',
       name: 'Solar Farm 2',
+      deviceName: 'Solar Farm 2',
       city: 'Denver',
       state: 'CO',
     },
   ];
 
   const mockDevices: Device[] = [
-    { site: 'Solar Farm 1', disabled: false },
-    { site: 'Solar Farm 1', disabled: false },
-    { site: 'Solar Farm 1', disabled: true }, // Should be filtered out
-    { site: 'Solar Farm 2', disabled: false },
+    makeDevice({ site: 'Solar Farm 1', disabled: false }),
+    makeDevice({ site: 'Solar Farm 1', disabled: false }),
+    makeDevice({ site: 'Solar Farm 1', disabled: true }), // Should be filtered out
+    makeDevice({ site: 'Solar Farm 2', disabled: false }),
   ];
 
-  const mockAlerts: Alert[] = [
-    { siteId: 'site1', state: 0 }, // Resolved
-    { siteId: 'site1', state: 1 }, // Active
-    { siteId: 'site1', state: 2 }, // Active
-    { siteId: 'site2', state: 0 }, // Resolved
+  const mockAlerts: Alarm[] = [
+    makeAlarm({ siteId: 'site1', state: 0 }), // Resolved
+    makeAlarm({ siteId: 'site1', state: 1 }), // Active
+    makeAlarm({ siteId: 'site1', state: 2 }), // Active
+    makeAlarm({ siteId: 'site2', state: 0 }), // Resolved
   ];
 
-  const mockSitesGraphData: SitesGraphDataMap = {
+  const mockSitesGraphData: SitesOverviewData = {
     'Solar Farm 1': {
-      timeSeries: [{ timestamp: 1234567890, value: 1000 }],
-      weeklyMaxPower: 3000,
-      avg: 1500,
-      total: 5000,
-      weather: { temp: 75 },
+      timeSeries: searchResponse({}),
+      weeklyMaxPower: searchResponse({}),
+      avg: { value: 1500 },
+      total: { value: 5000 },
+      weather: { temperature: 75 },
     },
     'Solar Farm 2': {
-      timeSeries: [{ timestamp: 1234567890, value: 800 }],
-      weeklyMaxPower: 2500,
-      avg: 1200,
-      total: 4000,
-      weather: { temp: 68 },
+      timeSeries: searchResponse({}),
+      weeklyMaxPower: searchResponse({}),
+      avg: { value: 1200 },
+      total: { value: 4000 },
+      weather: { temperature: 68 },
     },
   };
 
-  const mockTimeIncrement: TimeIncrement = { days: 7 };
+  const mockTimeIncrement = 7 * 24 * 60 * 60 * 1000;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (getRoundedTimeFromOffset as vi.Mock).mockReturnValue(
+    vi.mocked(getRoundedTimeFromOffset).mockReturnValue(
       new Date('2023-01-01T00:00:00Z'),
     );
 
     // Set up search service mocks
-    (parseCurrentPower as vi.Mock).mockReturnValue(2500);
-    (parseMaxData as vi.Mock).mockReturnValue(3000);
-    (getAggregationValue as vi.Mock).mockImplementation(
-      (data: { value: number } | undefined, type: string) => {
-        if (type === 'avg') return 1500;
-        if (type === 'total') return 5000;
-        return 0;
-      },
-    );
+    vi.mocked(parseCurrentPower).mockReturnValue(2500);
+    vi.mocked(parseMaxData).mockReturnValue(3000);
+    vi.mocked(getAggregationValue).mockImplementation((_data, type: string) => {
+      if (type === 'avg') return 1500;
+      if (type === 'total') return 5000;
+      return 0;
+    });
   });
 
   test('renders main container with correct CSS classes', () => {
@@ -352,8 +312,8 @@ describe('OverviewSiteList', () => {
   test('filters out disabled devices when counting', () => {
     const devicesWithDisabled = [
       ...mockDevices,
-      { site: 'Solar Farm 1', disabled: true },
-      { site: 'Solar Farm 2', disabled: true },
+      makeDevice({ site: 'Solar Farm 1', disabled: true }),
+      makeDevice({ site: 'Solar Farm 2', disabled: true }),
     ];
 
     renderWithRouter(
@@ -435,16 +395,17 @@ describe('OverviewSiteList', () => {
   });
 
   test('handles sites without city and state', () => {
-    const sitesWithoutLocation: Site[] = [
+    const sitesWithoutLocation: Device[] = [
       {
         id: 'site1',
         name: 'Solar Farm 1',
+        deviceName: 'Solar Farm 1',
         // No city/state
       },
     ];
 
     const graphData = {
-      'Solar Farm 1': mockSitesGraphData['Solar Farm 1'],
+      'Solar Farm 1': mockSitesGraphData['Solar Farm 1']!,
     };
 
     renderWithRouter(
@@ -549,7 +510,7 @@ describe('OverviewSiteList', () => {
     );
 
     const deviceBlocks = screen.getAllByTestId('device-block');
-    const errorLink = deviceBlocks[0].getAttribute(
+    const errorLink = deviceBlocks[0]!.getAttribute(
       'data-informational-errors-link',
     );
 
@@ -590,14 +551,16 @@ describe('OverviewSiteList', () => {
   });
 
   test('device count calculation excludes disabled devices correctly', () => {
-    const mixedDevices = [
-      { site: 'Test Site', disabled: false },
-      { site: 'Test Site', disabled: true },
-      { site: 'Other Site', disabled: false },
+    const mixedDevices: Device[] = [
+      makeDevice({ site: 'Test Site', disabled: false }),
+      makeDevice({ site: 'Test Site', disabled: true }),
+      makeDevice({ site: 'Other Site', disabled: false }),
     ];
 
-    const testSites: Site[] = [{ id: 'test1', name: 'Test Site' }];
-    const testGraphData = { 'Test Site': mockSitesGraphData['Solar Farm 1'] };
+    const testSites: Device[] = [
+      { id: 'test1', name: 'Test Site', deviceName: 'Test Site' },
+    ];
+    const testGraphData = { 'Test Site': mockSitesGraphData['Solar Farm 1']! };
 
     renderWithRouter(
       <OverviewSiteList

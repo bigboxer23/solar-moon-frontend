@@ -3,6 +3,8 @@ import { vi } from 'vitest';
 
 import CustomerInformation from '../../../../components/views/profile/CustomerInformation';
 import { updateCustomer } from '../../../../services/services';
+import type { Customer } from '../../../../types/models';
+import { makeCustomer } from '../../../testUtils';
 
 // Mock dependencies
 vi.mock('../../../../services/services', () => ({
@@ -13,21 +15,21 @@ vi.mock('../../../../services/services', () => ({
 vi.mock('react-timezone-select');
 
 describe('CustomerInformation', () => {
-  const mockCustomer = {
+  const mockCustomer = makeCustomer({
     email: 'test@example.com',
     name: 'John Doe',
     defaultTimezone: 'America/New_York',
-  };
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     // Mock Intl.DateTimeFormat for consistent testing
-    global.Intl.DateTimeFormat = vi.fn().mockImplementation(() => ({
-      resolvedOptions: vi
-        .fn()
-        .mockReturnValue({ timeZone: 'America/New_York' }),
-    }));
+    const resolved = new Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...resolved,
+      timeZone: 'America/New_York',
+    });
   });
 
   test('renders customer information form with all fields', () => {
@@ -60,10 +62,11 @@ describe('CustomerInformation', () => {
   });
 
   test('handles customer with missing fields gracefully', () => {
-    const incompleteCustomer = {
-      email: null,
+    const incompleteCustomer: Customer = {
+      id: 'customer-1',
+      email: '',
       name: undefined,
-      defaultTimezone: null,
+      defaultTimezone: undefined,
     };
 
     render(<CustomerInformation customer={incompleteCustomer} />);
@@ -76,7 +79,10 @@ describe('CustomerInformation', () => {
   });
 
   test('handles undefined customer prop', () => {
-    render(<CustomerInformation customer={undefined} />);
+    render(
+      // The component guards against a missing customer, which the types forbid.
+      <CustomerInformation customer={undefined as unknown as Customer} />,
+    );
 
     const emailInput = screen.getByLabelText('Email Address');
     const nameInput = screen.getByLabelText('Name');
@@ -86,11 +92,11 @@ describe('CustomerInformation', () => {
   });
 
   test('uses system timezone when customer has no default timezone', () => {
-    const customerWithoutTimezone = {
+    const customerWithoutTimezone = makeCustomer({
       email: 'test@example.com',
       name: 'John Doe',
-      defaultTimezone: null,
-    };
+      defaultTimezone: undefined,
+    });
 
     render(<CustomerInformation customer={customerWithoutTimezone} />);
 

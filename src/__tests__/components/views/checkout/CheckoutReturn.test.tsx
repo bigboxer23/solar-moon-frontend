@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import CheckoutReturn from '../../../../components/views/checkout/CheckoutReturn';
 import { checkoutStatus } from '../../../../services/services';
+import { axiosResponse } from '../../../testUtils';
 
 // Mock services
 vi.mock('../../../../services/services', () => ({
@@ -36,17 +37,17 @@ describe('CheckoutReturn', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.location.search = '';
-    checkoutStatus.mockResolvedValue({
-      data: {
+    vi.mocked(checkoutStatus).mockResolvedValue(
+      axiosResponse({
         status: 'complete',
         customer_email: 'test@example.com', // eslint-disable-line camelcase
-      },
-    });
+      }),
+    );
   });
 
   test('shows loader initially while fetching status', async () => {
     window.location.search = '?session_id=test_session_123';
-    checkoutStatus.mockImplementation(() => new Promise(() => {})); // Never resolves
+    vi.mocked(checkoutStatus).mockImplementation(() => new Promise(() => {})); // Never resolves
 
     await act(async () => {
       renderWithRouter(<CheckoutReturn />);
@@ -116,7 +117,7 @@ describe('CheckoutReturn', () => {
   });
 
   test('handles API error gracefully', async () => {
-    checkoutStatus.mockRejectedValue(new Error('API Error'));
+    vi.mocked(checkoutStatus).mockRejectedValue(new Error('API Error'));
     window.location.search = '?session_id=test_session_123';
 
     await act(async () => {
@@ -187,12 +188,12 @@ describe('CheckoutReturn', () => {
 
   test('renders complete message with customer email', async () => {
     window.location.search = '?session_id=test_session_123';
-    checkoutStatus.mockResolvedValue({
-      data: {
+    vi.mocked(checkoutStatus).mockResolvedValue(
+      axiosResponse({
         status: 'complete',
         customer_email: 'customer@test.com', // eslint-disable-line camelcase
-      },
-    });
+      }),
+    );
 
     await act(async () => {
       renderWithRouter(<CheckoutReturn />);

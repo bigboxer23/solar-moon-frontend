@@ -13,6 +13,7 @@ export interface Device {
   virtual?: boolean;
   city?: string;
   state?: string;
+  country?: string;
   subtraction?: number;
 }
 

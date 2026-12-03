@@ -8,6 +8,11 @@ import {
   getUserPortalSession,
 } from '../../../../services/services';
 import { getDaysLeftInTrial } from '../../../../utils/Utils';
+import {
+  axiosResponse,
+  makeStripeSubscription,
+  makeSubscription,
+} from '../../../testUtils';
 
 // Mock dependencies
 vi.mock('../../../../services/services', () => ({
@@ -39,7 +44,7 @@ describe('ManagePlanTile', () => {
   });
 
   test('shows loading state initially', () => {
-    getStripeSubscriptions.mockReturnValue(new Promise(() => {})); // Never resolves
+    vi.mocked(getStripeSubscriptions).mockReturnValue(new Promise(() => {})); // Never resolves
 
     render(<ManagePlanTile />);
 
@@ -50,14 +55,14 @@ describe('ManagePlanTile', () => {
   });
 
   test('displays subscription information for monthly plan', async () => {
-    const mockSubscription = {
+    const mockSubscription = makeStripeSubscription({
       quantity: 2,
       interval: 'month',
-    };
-
-    getStripeSubscriptions.mockResolvedValue({
-      data: [mockSubscription],
     });
+
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(
+      axiosResponse([mockSubscription]),
+    );
 
     render(<ManagePlanTile />);
 
@@ -76,14 +81,14 @@ describe('ManagePlanTile', () => {
   });
 
   test('displays subscription information for yearly plan', async () => {
-    const mockSubscription = {
+    const mockSubscription = makeStripeSubscription({
       quantity: 1,
       interval: 'year',
-    };
-
-    getStripeSubscriptions.mockResolvedValue({
-      data: [mockSubscription],
     });
+
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(
+      axiosResponse([mockSubscription]),
+    );
 
     render(<ManagePlanTile />);
 
@@ -100,14 +105,16 @@ describe('ManagePlanTile', () => {
   });
 
   test('displays trial mode when no subscription exists', async () => {
-    const mockTrialInfo = {
+    const mockTrialInfo = makeSubscription({
       packs: -1,
-      joinDate: '2023-01-01',
-    };
+      joinDate: new Date('2023-01-01').getTime(),
+    });
 
-    getStripeSubscriptions.mockResolvedValue({ data: [] });
-    getSubscriptionInformation.mockResolvedValue({ data: mockTrialInfo });
-    getDaysLeftInTrial.mockReturnValue(15);
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(axiosResponse([]));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockTrialInfo),
+    );
+    vi.mocked(getDaysLeftInTrial).mockReturnValue('15');
 
     render(<ManagePlanTile />);
 
@@ -123,12 +130,14 @@ describe('ManagePlanTile', () => {
   });
 
   test('displays invalid state when subscription is invalid', async () => {
-    const mockInvalidInfo = {
+    const mockInvalidInfo = makeSubscription({
       packs: 5, // Not -1, so invalid
-    };
+    });
 
-    getStripeSubscriptions.mockResolvedValue({ data: [] });
-    getSubscriptionInformation.mockResolvedValue({ data: mockInvalidInfo });
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(axiosResponse([]));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockInvalidInfo),
+    );
 
     render(<ManagePlanTile />);
 
@@ -142,10 +151,14 @@ describe('ManagePlanTile', () => {
   test('handles manage button click for active subscription', async () => {
     const mockPortalUrl = 'https://billing.stripe.com/session/123';
 
-    getStripeSubscriptions.mockResolvedValue({
-      data: [{ quantity: 1, interval: 'month' }],
-    });
-    getUserPortalSession.mockResolvedValue({ data: { url: mockPortalUrl } });
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(
+      axiosResponse([
+        makeStripeSubscription({ quantity: 1, interval: 'month' }),
+      ]),
+    );
+    vi.mocked(getUserPortalSession).mockResolvedValue(
+      axiosResponse({ url: mockPortalUrl }),
+    );
 
     render(<ManagePlanTile />);
 
@@ -166,10 +179,14 @@ describe('ManagePlanTile', () => {
   });
 
   test('handles portal session error gracefully', async () => {
-    getStripeSubscriptions.mockResolvedValue({
-      data: [{ quantity: 1, interval: 'month' }],
-    });
-    getUserPortalSession.mockRejectedValue(new Error('Portal error'));
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(
+      axiosResponse([
+        makeStripeSubscription({ quantity: 1, interval: 'month' }),
+      ]),
+    );
+    vi.mocked(getUserPortalSession).mockRejectedValue(
+      new Error('Portal error'),
+    );
 
     render(<ManagePlanTile />);
 
@@ -189,10 +206,14 @@ describe('ManagePlanTile', () => {
   });
 
   test('disables manage button while loading portal session', async () => {
-    getStripeSubscriptions.mockResolvedValue({
-      data: [{ quantity: 1, interval: 'month' }],
-    });
-    getUserPortalSession.mockImplementation(() => new Promise(() => {})); // Never resolves
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(
+      axiosResponse([
+        makeStripeSubscription({ quantity: 1, interval: 'month' }),
+      ]),
+    );
+    vi.mocked(getUserPortalSession).mockImplementation(
+      () => new Promise(() => {}),
+    ); // Never resolves
 
     render(<ManagePlanTile />);
 
@@ -212,11 +233,16 @@ describe('ManagePlanTile', () => {
   });
 
   test('redirects to pricing for trial mode', async () => {
-    getStripeSubscriptions.mockResolvedValue({ data: [] });
-    getSubscriptionInformation.mockResolvedValue({
-      data: { packs: -1, joinDate: '2023-01-01' },
-    });
-    getDaysLeftInTrial.mockReturnValue(15);
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(axiosResponse([]));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(
+        makeSubscription({
+          packs: -1,
+          joinDate: new Date('2023-01-01').getTime(),
+        }),
+      ),
+    );
+    vi.mocked(getDaysLeftInTrial).mockReturnValue('15');
 
     render(<ManagePlanTile />);
 
@@ -233,10 +259,10 @@ describe('ManagePlanTile', () => {
   });
 
   test('redirects to pricing for invalid plan', async () => {
-    getStripeSubscriptions.mockResolvedValue({ data: [] });
-    getSubscriptionInformation.mockResolvedValue({
-      data: { packs: 5 },
-    });
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(axiosResponse([]));
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(makeSubscription({ packs: 5 })),
+    );
 
     render(<ManagePlanTile />);
 
@@ -251,9 +277,11 @@ describe('ManagePlanTile', () => {
   });
 
   test('applies correct CSS classes and styling', async () => {
-    getStripeSubscriptions.mockResolvedValue({
-      data: [{ quantity: 1, interval: 'month' }],
-    });
+    vi.mocked(getStripeSubscriptions).mockResolvedValue(
+      axiosResponse([
+        makeStripeSubscription({ quantity: 1, interval: 'month' }),
+      ]),
+    );
 
     const { container } = render(<ManagePlanTile />);
 
