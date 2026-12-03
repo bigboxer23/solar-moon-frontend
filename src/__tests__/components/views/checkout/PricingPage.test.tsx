@@ -10,6 +10,11 @@ import {
   activateTrial,
   getSubscriptionInformation,
 } from '../../../../services/services';
+import {
+  axiosResponse,
+  makeSubscription,
+  mockAuthenticator,
+} from '../../../testUtils';
 
 // Mock AWS Amplify
 vi.mock('@aws-amplify/ui-react', () => ({
@@ -113,26 +118,32 @@ const renderWithRouter = (component: React.ReactElement) => {
 };
 
 describe('PricingPage', () => {
-  const mockUser = { username: 'testuser' };
+  const mockUser = { username: 'testuser', userId: 'user-1' };
   const mockSignOut = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockNavigate.mockClear();
 
-    useAuthenticator.mockReturnValue({
-      user: mockUser,
-      signOut: mockSignOut,
-    });
+    vi.mocked(useAuthenticator).mockReturnValue(
+      mockAuthenticator({
+        user: mockUser,
+        signOut: mockSignOut,
+      }),
+    );
 
-    getSubscriptionInformation.mockResolvedValue({
-      data: {
-        packs: 1,
-        joinDate: new Date().getTime() - 1000 * 60 * 60 * 24,
-      },
-    });
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(
+        makeSubscription({
+          packs: 1,
+          joinDate: new Date().getTime() - 1000 * 60 * 60 * 24,
+        }),
+      ),
+    );
 
-    activateTrial.mockResolvedValue({});
+    vi.mocked(activateTrial).mockResolvedValue(
+      axiosResponse(makeSubscription()),
+    );
 
     process.env.VITE_PRICE_MO = 'price_monthly_123';
     process.env.VITE_PRICE_YR = 'price_yearly_123';
@@ -204,12 +215,14 @@ describe('PricingPage', () => {
   });
 
   test('renders trial tile when trial is available', async () => {
-    getSubscriptionInformation.mockResolvedValue({
-      data: {
-        packs: 0,
-        joinDate: new Date().getTime() - MONTH,
-      },
-    });
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(
+        makeSubscription({
+          packs: 0,
+          joinDate: new Date().getTime() - MONTH,
+        }),
+      ),
+    );
 
     renderWithRouter(<PricingPage />);
 
@@ -227,12 +240,14 @@ describe('PricingPage', () => {
   });
 
   test('renders trial over message when trial is over', async () => {
-    getSubscriptionInformation.mockResolvedValue({
-      data: {
-        packs: -1,
-        joinDate: new Date().getTime() - MONTH * 4,
-      },
-    });
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(
+        makeSubscription({
+          packs: -1,
+          joinDate: new Date().getTime() - MONTH * 4,
+        }),
+      ),
+    );
 
     renderWithRouter(<PricingPage />);
 
@@ -244,12 +259,14 @@ describe('PricingPage', () => {
   });
 
   test('handles trial click', async () => {
-    getSubscriptionInformation.mockResolvedValue({
-      data: {
-        packs: 0,
-        joinDate: new Date().getTime() - MONTH,
-      },
-    });
+    vi.mocked(getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(
+        makeSubscription({
+          packs: 0,
+          joinDate: new Date().getTime() - MONTH,
+        }),
+      ),
+    );
 
     renderWithRouter(<PricingPage />);
 

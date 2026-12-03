@@ -1,13 +1,24 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps, ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
+import type Button from '../../../../components/common/Button';
+import type Dropdown from '../../../../components/common/Dropdown';
+import type Loader from '../../../../components/common/Loader';
+import type NewDeviceDialog from '../../../../components/views/site-management/NewDeviceDialog';
+import type NewDeviceExampleDialog from '../../../../components/views/site-management/NewDeviceExampleDialog';
+import type NewSiteDialog from '../../../../components/views/site-management/NewSiteDialog';
+import type NewSiteExampleDialog from '../../../../components/views/site-management/NewSiteExampleDialog';
+import type Site from '../../../../components/views/site-management/Site';
 import SiteManagement, {
   noSite,
 } from '../../../../components/views/site-management/SiteManagement';
 import * as services from '../../../../services/services';
+import type { Device, Subscription } from '../../../../types/models';
 import * as utils from '../../../../utils/Utils';
+import { axiosResponse } from '../../../testUtils';
 
 // Mock child components
 vi.mock('../../../../components/common/Button', () => {
@@ -16,17 +27,16 @@ vi.mock('../../../../components/common/Button', () => {
     onClick,
     disabled,
     className,
-    title,
     variant,
     buttonProps,
-  }) {
+  }: ComponentProps<typeof Button>) {
     return (
       <button
         className={className}
         data-testid={`button-${variant || 'default'}`}
         disabled={disabled}
         onClick={onClick}
-        title={buttonProps?.title || title}
+        title={buttonProps?.title}
       >
         {children}
       </button>
@@ -42,14 +52,14 @@ vi.mock('../../../../components/common/Dropdown', () => {
     onChange,
     prefixLabel,
     className,
-  }) {
+  }: ComponentProps<typeof Dropdown>) {
     return (
       <div className={className} data-testid='dropdown'>
         <span>{prefixLabel}: </span>
         <select
           data-testid='dropdown-select'
           onChange={(e) => {
-            const selectedOption = options.find(
+            const selectedOption = options?.find(
               (opt) => opt.value === e.target.value,
             );
             if (selectedOption) onChange(selectedOption);
@@ -57,7 +67,7 @@ vi.mock('../../../../components/common/Dropdown', () => {
           value={value?.value || ''}
         >
           {options
-            .filter((opt) => !opt.divider)
+            ?.filter((opt) => !opt.divider)
             .map((option) => (
               <option key={option.value} value={option.value}>
                 {typeof option.label === 'string'
@@ -73,7 +83,7 @@ vi.mock('../../../../components/common/Dropdown', () => {
 });
 
 vi.mock('../../../../components/common/Loader', () => {
-  const MockLoader = function ({ className }) {
+  const MockLoader = function ({ className }: ComponentProps<typeof Loader>) {
     return (
       <div className={className} data-testid='loader'>
         Loading...
@@ -84,7 +94,11 @@ vi.mock('../../../../components/common/Loader', () => {
 });
 
 vi.mock('../../../../components/views/site-management/Site', () => {
-  const MockSite = function ({ data, devices, setActiveSiteId }) {
+  const MockSite = function ({
+    data,
+    devices,
+    setActiveSiteId,
+  }: ComponentProps<typeof Site>) {
     return (
       <div data-testid={`site-${data.id}`}>
         <div>Site: {data.name}</div>
@@ -108,7 +122,7 @@ vi.mock('../../../../components/views/site-management/NewSiteDialog', () => {
     setActiveSiteId,
     setDevices,
     setVersion,
-  }) {
+  }: ComponentProps<typeof NewSiteDialog>) {
     if (!show) return null;
     return (
       <div data-testid='new-site-dialog'>
@@ -118,7 +132,12 @@ vi.mock('../../../../components/views/site-management/NewSiteDialog', () => {
             setActiveSiteId('new-site-id');
             setDevices((prev) => [
               ...prev,
-              { id: 'new-site-id', name: 'New Site', isSite: true },
+              {
+                id: 'new-site-id',
+                name: 'New Site',
+                deviceName: 'New Site',
+                isSite: true,
+              },
             ]);
             setVersion((prev) => prev + 1);
             setShow(false);
@@ -139,7 +158,7 @@ vi.mock(
       show,
       setShow,
       showSiteCreation,
-    }) {
+    }: ComponentProps<typeof NewSiteExampleDialog>) {
       if (!show) return null;
       return (
         <div data-testid='new-site-example-dialog'>
@@ -166,7 +185,7 @@ vi.mock('../../../../components/views/site-management/NewDeviceDialog', () => {
     setDevices,
     siteId,
     setVersion,
-  }) {
+  }: ComponentProps<typeof NewDeviceDialog>) {
     if (!show) return null;
     return (
       <div data-testid='new-device-dialog'>
@@ -179,6 +198,7 @@ vi.mock('../../../../components/views/site-management/NewDeviceDialog', () => {
               {
                 id: 'new-device-id',
                 name: 'New Device',
+                deviceName: 'New Device',
                 isSite: false,
                 siteId,
               },
@@ -202,7 +222,7 @@ vi.mock(
       show,
       setShow,
       showDeviceCreation,
-    }) {
+    }: ComponentProps<typeof NewDeviceExampleDialog>) {
       if (!show) return null;
       return (
         <div data-testid='new-device-example-dialog'>
@@ -249,7 +269,10 @@ vi.mock('react-router', async () => {
   };
 });
 
-const renderWithProviders = (component, initialRoute = '/manage') => {
+const renderWithProviders = (
+  component: ReactElement,
+  initialRoute = '/manage',
+) => {
   return render(
     <MemoryRouter initialEntries={[initialRoute]}>
       <IntlProvider locale='en' messages={{}}>
@@ -262,16 +285,47 @@ const renderWithProviders = (component, initialRoute = '/manage') => {
 describe('SiteManagement', () => {
   const mockSetTrialDate = vi.fn();
 
-  const mockDevices = [
-    { id: 'site-1', name: 'Site A', isSite: true, siteId: 'site-1' },
-    { id: 'site-2', name: 'Site B', isSite: true, siteId: 'site-2' },
-    { id: 'device-1', name: 'Device 1', isSite: false, siteId: 'site-1' },
-    { id: 'device-2', name: 'Device 2', isSite: false, siteId: 'site-1' },
-    { id: 'device-3', name: 'Device 3', isSite: false, siteId: 'site-2' },
+  const mockDevices: Device[] = [
+    {
+      id: 'site-1',
+      name: 'Site A',
+      deviceName: 'Site A',
+      isSite: true,
+      siteId: 'site-1',
+    },
+    {
+      id: 'site-2',
+      name: 'Site B',
+      deviceName: 'Site B',
+      isSite: true,
+      siteId: 'site-2',
+    },
+    {
+      id: 'device-1',
+      name: 'Device 1',
+      deviceName: 'Device 1',
+      isSite: false,
+      siteId: 'site-1',
+    },
+    {
+      id: 'device-2',
+      name: 'Device 2',
+      deviceName: 'Device 2',
+      isSite: false,
+      siteId: 'site-1',
+    },
+    {
+      id: 'device-3',
+      name: 'Device 3',
+      deviceName: 'Device 3',
+      isSite: false,
+      siteId: 'site-2',
+    },
   ];
 
-  const mockSubscriptionInfo = {
-    joinDate: '2024-01-01',
+  const mockSubscriptionInfo: Subscription = {
+    active: true,
+    joinDate: new Date('2024-01-01').getTime(),
     packs: 2, // 2 packs * 20 = 40 devices allowed
   };
 
@@ -279,30 +333,42 @@ describe('SiteManagement', () => {
     vi.clearAllMocks();
 
     // Mock utility functions
-    utils.useStickyState.mockImplementation((defaultValue) => [
+    vi.mocked(utils.useStickyState).mockImplementation((defaultValue) => [
       defaultValue,
       vi.fn(),
     ]);
-    utils.sortDevices.mockImplementation((a, b) =>
-      a.name.localeCompare(b.name),
+    vi.mocked(utils.sortDevices).mockImplementation((a, b) =>
+      (a.name ?? '').localeCompare(b.name ?? ''),
     );
-    utils.findSiteNameFromSiteId.mockImplementation((siteId, devices) => {
-      if (siteId === noSite) return noSite;
-      const site = devices.find((d) => d.id === siteId && d.isSite);
-      return site?.name || 'Unknown Site';
-    });
+    vi.mocked(utils.findSiteNameFromSiteId).mockImplementation(
+      (siteId, devices) => {
+        if (siteId === noSite) return noSite;
+        const site = devices.find((d) => d.id === siteId && d.isSite);
+        return site?.name || 'Unknown Site';
+      },
+    );
 
     // Mock successful service calls
-    services.getDevices.mockResolvedValue({ data: mockDevices });
-    services.getSubscriptionInformation.mockResolvedValue({
-      data: mockSubscriptionInfo,
-    });
-    services.getDevice.mockResolvedValue({
-      data: { id: 'device-1', notificationsDisabled: false },
-    });
-    services.updateDevice.mockResolvedValue({
-      data: { id: 'device-1', notificationsDisabled: true },
-    });
+    vi.mocked(services.getDevices).mockResolvedValue(
+      axiosResponse(mockDevices),
+    );
+    vi.mocked(services.getSubscriptionInformation).mockResolvedValue(
+      axiosResponse(mockSubscriptionInfo),
+    );
+    vi.mocked(services.getDevice).mockResolvedValue(
+      axiosResponse({
+        id: 'device-1',
+        deviceName: 'Device 1',
+        notificationsDisabled: false,
+      }),
+    );
+    vi.mocked(services.updateDevice).mockResolvedValue(
+      axiosResponse({
+        id: 'device-1',
+        deviceName: 'Device 1',
+        notificationsDisabled: true,
+      }),
+    );
   });
 
   describe('Loading States', () => {
@@ -321,7 +387,7 @@ describe('SiteManagement', () => {
     });
 
     test('handles API failure gracefully', async () => {
-      services.getDevices.mockRejectedValue(new Error('API Error'));
+      vi.mocked(services.getDevices).mockRejectedValue(new Error('API Error'));
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -345,7 +411,9 @@ describe('SiteManagement', () => {
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
       await waitFor(() => {
-        expect(mockSetTrialDate).toHaveBeenCalledWith('2024-01-01');
+        expect(mockSetTrialDate).toHaveBeenCalledWith(
+          mockSubscriptionInfo.joinDate,
+        );
       });
     });
 
@@ -358,9 +426,9 @@ describe('SiteManagement', () => {
     });
 
     test('calculates devices allowed correctly for trial', async () => {
-      services.getSubscriptionInformation.mockResolvedValue({
-        data: { ...mockSubscriptionInfo, packs: -1 },
-      });
+      vi.mocked(services.getSubscriptionInformation).mockResolvedValue(
+        axiosResponse({ ...mockSubscriptionInfo, packs: -1 }),
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -382,9 +450,9 @@ describe('SiteManagement', () => {
     });
 
     test('shows danger styling when over device limit', async () => {
-      services.getSubscriptionInformation.mockResolvedValue({
-        data: { ...mockSubscriptionInfo, packs: 0 }, // 0 packs * 20 = 0 devices allowed
-      });
+      vi.mocked(services.getSubscriptionInformation).mockResolvedValue(
+        axiosResponse({ ...mockSubscriptionInfo, packs: 0 }), // 0 packs * 20 = 0 devices allowed
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -410,7 +478,8 @@ describe('SiteManagement', () => {
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
       await waitFor(() => {
-        const dropdown = screen.getByTestId('dropdown-select');
+        const dropdown =
+          screen.getByTestId<HTMLSelectElement>('dropdown-select');
         expect(dropdown).toBeInTheDocument();
       });
     });
@@ -419,7 +488,8 @@ describe('SiteManagement', () => {
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
       await waitFor(() => {
-        const dropdown = screen.getByTestId('dropdown-select');
+        const dropdown =
+          screen.getByTestId<HTMLSelectElement>('dropdown-select');
         const newSiteOption = Array.from(dropdown.options).find(
           (opt) => opt.value === '-1',
         );
@@ -428,14 +498,15 @@ describe('SiteManagement', () => {
     });
 
     test('hides "New Site" option when subscription not available', async () => {
-      services.getSubscriptionInformation.mockResolvedValue({
-        data: { ...mockSubscriptionInfo, packs: 0 },
-      });
+      vi.mocked(services.getSubscriptionInformation).mockResolvedValue(
+        axiosResponse({ ...mockSubscriptionInfo, packs: 0 }),
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
       await waitFor(() => {
-        const dropdown = screen.getByTestId('dropdown-select');
+        const dropdown =
+          screen.getByTestId<HTMLSelectElement>('dropdown-select');
         const newSiteOption = Array.from(dropdown.options).find(
           (opt) => opt.value === '-1',
         );
@@ -450,7 +521,7 @@ describe('SiteManagement', () => {
         expect(screen.queryByTestId('loader')).not.toBeInTheDocument();
       });
 
-      const dropdown = screen.getByTestId('dropdown-select');
+      const dropdown = screen.getByTestId<HTMLSelectElement>('dropdown-select');
       fireEvent.change(dropdown, { target: { value: '-1' } });
 
       expect(screen.getByTestId('new-site-dialog')).toBeInTheDocument();
@@ -458,7 +529,10 @@ describe('SiteManagement', () => {
 
     test('selecting existing site changes active site', async () => {
       const mockSetActiveSiteId = vi.fn();
-      utils.useStickyState.mockReturnValue(['site-1', mockSetActiveSiteId]);
+      vi.mocked(utils.useStickyState).mockReturnValue([
+        'site-1',
+        mockSetActiveSiteId,
+      ]);
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -466,7 +540,7 @@ describe('SiteManagement', () => {
         expect(screen.queryByTestId('loader')).not.toBeInTheDocument();
       });
 
-      const dropdown = screen.getByTestId('dropdown-select');
+      const dropdown = screen.getByTestId<HTMLSelectElement>('dropdown-select');
       fireEvent.change(dropdown, { target: { value: 'site-2' } });
 
       expect(mockSetActiveSiteId).toHaveBeenCalledWith('site-2');
@@ -519,9 +593,9 @@ describe('SiteManagement', () => {
     });
 
     test('Add Device button is disabled when subscription not available', async () => {
-      services.getSubscriptionInformation.mockResolvedValue({
-        data: { ...mockSubscriptionInfo, packs: 0 },
-      });
+      vi.mocked(services.getSubscriptionInformation).mockResolvedValue(
+        axiosResponse({ ...mockSubscriptionInfo, packs: 0 }),
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -534,7 +608,7 @@ describe('SiteManagement', () => {
 
   describe('Site Rendering', () => {
     test('renders active site component', async () => {
-      utils.useStickyState.mockReturnValue(['site-1', vi.fn()]);
+      vi.mocked(utils.useStickyState).mockReturnValue(['site-1', vi.fn()]);
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -545,7 +619,7 @@ describe('SiteManagement', () => {
     });
 
     test('renders device count for site', async () => {
-      utils.useStickyState.mockReturnValue(['site-1', vi.fn()]);
+      vi.mocked(utils.useStickyState).mockReturnValue(['site-1', vi.fn()]);
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -556,16 +630,18 @@ describe('SiteManagement', () => {
 
     test('defaults to first site when no active site set', async () => {
       const mockSetActiveSiteId = vi.fn();
-      utils.useStickyState.mockImplementation((defaultValue, key) => {
-        if (key === 'site.management') {
-          // Simulate that setActiveSiteId was called and now returns 'site-1'
-          return [
-            mockSetActiveSiteId.mock.calls.length > 0 ? 'site-1' : '',
-            mockSetActiveSiteId,
-          ];
-        }
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useStickyState).mockImplementation(
+        (defaultValue, key) => {
+          if (key === 'site.management') {
+            // Simulate that setActiveSiteId was called and now returns 'site-1'
+            return [
+              mockSetActiveSiteId.mock.calls.length > 0 ? 'site-1' : '',
+              mockSetActiveSiteId,
+            ];
+          }
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -579,18 +655,20 @@ describe('SiteManagement', () => {
     });
 
     test('falls back to "No Site" when no sites exist', async () => {
-      services.getDevices.mockResolvedValue({ data: [] });
+      vi.mocked(services.getDevices).mockResolvedValue(axiosResponse([]));
       const mockSetActiveSiteId = vi.fn();
-      utils.useStickyState.mockImplementation((defaultValue, key) => {
-        if (key === 'site.management') {
-          // Simulate that setActiveSiteId was called and now returns noSite
-          return [
-            mockSetActiveSiteId.mock.calls.length > 0 ? noSite : '',
-            mockSetActiveSiteId,
-          ];
-        }
-        return [defaultValue, vi.fn()];
-      });
+      vi.mocked(utils.useStickyState).mockImplementation(
+        (defaultValue, key) => {
+          if (key === 'site.management') {
+            // Simulate that setActiveSiteId was called and now returns noSite
+            return [
+              mockSetActiveSiteId.mock.calls.length > 0 ? noSite : '',
+              mockSetActiveSiteId,
+            ];
+          }
+          return [defaultValue, vi.fn()];
+        },
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -606,7 +684,7 @@ describe('SiteManagement', () => {
 
   describe('Example Dialogs', () => {
     test('shows new site example dialog when no devices exist', async () => {
-      services.getDevices.mockResolvedValue({ data: [] });
+      vi.mocked(services.getDevices).mockResolvedValue(axiosResponse([]));
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -622,10 +700,18 @@ describe('SiteManagement', () => {
     });
 
     test('shows new device example dialog when only sites exist', async () => {
-      const onlySites = [
-        { id: 'site-1', name: 'Site A', isSite: true, siteId: 'site-1' },
+      const onlySites: Device[] = [
+        {
+          id: 'site-1',
+          name: 'Site A',
+          deviceName: 'Site A',
+          isSite: true,
+          siteId: 'site-1',
+        },
       ];
-      services.getDevices.mockResolvedValue({ data: onlySites });
+      vi.mocked(services.getDevices).mockResolvedValue(
+        axiosResponse(onlySites),
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -641,7 +727,7 @@ describe('SiteManagement', () => {
     });
 
     test('new site example dialog can trigger site creation', async () => {
-      services.getDevices.mockResolvedValue({ data: [] });
+      vi.mocked(services.getDevices).mockResolvedValue(axiosResponse([]));
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -661,10 +747,18 @@ describe('SiteManagement', () => {
     });
 
     test('new device example dialog can trigger device creation', async () => {
-      const onlySites = [
-        { id: 'site-1', name: 'Site A', isSite: true, siteId: 'site-1' },
+      const onlySites: Device[] = [
+        {
+          id: 'site-1',
+          name: 'Site A',
+          deviceName: 'Site A',
+          isSite: true,
+          siteId: 'site-1',
+        },
       ];
-      services.getDevices.mockResolvedValue({ data: onlySites });
+      vi.mocked(services.getDevices).mockResolvedValue(
+        axiosResponse(onlySites),
+      );
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -686,7 +780,7 @@ describe('SiteManagement', () => {
 
   describe('Empty State', () => {
     test('shows empty state message when no devices', async () => {
-      services.getDevices.mockResolvedValue({ data: [] });
+      vi.mocked(services.getDevices).mockResolvedValue(axiosResponse([]));
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 
@@ -723,6 +817,7 @@ describe('SiteManagement', () => {
         expect(services.getDevice).toHaveBeenCalledWith('device-1');
         expect(services.updateDevice).toHaveBeenCalledWith({
           id: 'device-1',
+          deviceName: 'Device 1',
           notificationsDisabled: true,
         });
       });
@@ -741,7 +836,7 @@ describe('SiteManagement', () => {
       });
 
       // Open new site dialog
-      const dropdown = screen.getByTestId('dropdown-select');
+      const dropdown = screen.getByTestId<HTMLSelectElement>('dropdown-select');
       fireEvent.change(dropdown, { target: { value: '-1' } });
 
       expect(screen.getByTestId('new-site-dialog')).toBeInTheDocument();
@@ -754,7 +849,7 @@ describe('SiteManagement', () => {
     });
 
     test('can create new device through dialog', async () => {
-      utils.useStickyState.mockReturnValue(['site-1', vi.fn()]);
+      vi.mocked(utils.useStickyState).mockReturnValue(['site-1', vi.fn()]);
 
       renderWithProviders(<SiteManagement setTrialDate={mockSetTrialDate} />);
 

@@ -8,6 +8,9 @@ import {
   getAlarmData,
   getSubscriptionInformation,
 } from '../../../../services/services';
+import type { AlarmsResponse, AlertData } from '../../../../types/api';
+import type { Subscription } from '../../../../types/models';
+import { axiosResponse } from '../../../testUtils';
 
 // Mock external dependencies
 vi.mock('../../../../services/services', () => ({
@@ -113,7 +116,7 @@ describe('Alerts', () => {
   const mockGetAlarmData = getAlarmData;
   const mockGetSubscriptionInformation = getSubscriptionInformation;
 
-  const mockActiveAlert = {
+  const mockActiveAlert: AlertData = {
     alarmId: 'alarm-1',
     deviceId: 'device-1',
     deviceName: 'Solar Panel A',
@@ -126,7 +129,7 @@ describe('Alerts', () => {
     deviceDisabled: false,
   };
 
-  const mockResolvedAlert = {
+  const mockResolvedAlert: AlertData = {
     alarmId: 'alarm-2',
     deviceId: 'device-2',
     deviceName: 'Solar Panel B',
@@ -143,13 +146,17 @@ describe('Alerts', () => {
     vi.clearAllMocks();
 
     // Default mock responses
-    mockGetAlarmData.mockResolvedValue({
-      data: [mockActiveAlert, mockResolvedAlert],
-    });
+    vi.mocked(mockGetAlarmData).mockResolvedValue(
+      axiosResponse([mockActiveAlert, mockResolvedAlert]),
+    );
 
-    mockGetSubscriptionInformation.mockResolvedValue({
-      data: { joinDate: Date.now() - 30 * 24 * 60 * 60 * 1000 }, // 30 days ago
-    });
+    vi.mocked(mockGetSubscriptionInformation).mockResolvedValue(
+      axiosResponse({
+        active: true,
+        packs: 1,
+        joinDate: Date.now() - 30 * 24 * 60 * 60 * 1000, // 30 days ago
+      }),
+    );
   });
 
   describe('Loading State', () => {
@@ -241,9 +248,9 @@ describe('Alerts', () => {
     });
 
     test('shows "all clear" message when no active alerts', async () => {
-      mockGetAlarmData.mockResolvedValue({
-        data: [mockResolvedAlert], // Only resolved alerts
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([mockResolvedAlert]), // Only resolved alerts
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -290,9 +297,9 @@ describe('Alerts', () => {
         startDate: Date.now() - 1800000, // 30 minutes ago
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [olderAlert, newerAlert, mockResolvedAlert],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([olderAlert, newerAlert, mockResolvedAlert]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -312,7 +319,7 @@ describe('Alerts', () => {
         { ...mockActiveAlert, alarmId: 'alarm-3', state: 2 }, // Active (state > 0)
       ];
 
-      mockGetAlarmData.mockResolvedValue({ data: alerts });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(axiosResponse(alerts));
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -332,9 +339,9 @@ describe('Alerts', () => {
         deviceDisabled: true,
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [mockActiveAlert, disabledDevice],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([mockActiveAlert, disabledDevice]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -363,9 +370,9 @@ describe('Alerts', () => {
         deviceSite: 'Site Alpha',
       }; // Duplicate
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [alert1, alert2, alert3],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([alert1, alert2, alert3]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -377,7 +384,10 @@ describe('Alerts', () => {
 
   describe('Error Handling', () => {
     test('handles missing subscription information', async () => {
-      mockGetSubscriptionInformation.mockResolvedValue({ data: null });
+      vi.mocked(mockGetSubscriptionInformation).mockResolvedValue(
+        // The API can return an empty body, which the types don't model.
+        axiosResponse(null as unknown as Subscription),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -511,7 +521,7 @@ describe('Alerts', () => {
       });
 
       // Clear the mock call count
-      mockGetAlarmData.mockClear();
+      vi.mocked(mockGetAlarmData).mockClear();
 
       // Simulate refresh
       fireEvent.click(screen.getByTestId('refresh-button'));
@@ -530,9 +540,13 @@ describe('Alerts', () => {
         deviceSite: 'Specific Site',
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [mockActiveAlert, mockResolvedAlert, alertWithSpecificSite],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([
+          mockActiveAlert,
+          mockResolvedAlert,
+          alertWithSpecificSite,
+        ]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -550,9 +564,9 @@ describe('Alerts', () => {
         endDate: 0, // Still active
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [activeAlertDevice, mockResolvedAlert],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([activeAlertDevice, mockResolvedAlert]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -565,13 +579,13 @@ describe('Alerts', () => {
       const alertWithoutSite = {
         ...mockActiveAlert,
         alarmId: 'no-site-alert',
-        deviceSite: null,
-        siteId: null,
+        deviceSite: '',
+        siteId: '',
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [mockActiveAlert, alertWithoutSite],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([mockActiveAlert, alertWithoutSite]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -589,9 +603,9 @@ describe('Alerts', () => {
         siteId: 'site-1', // Same ID means it's a site device
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [mockActiveAlert, siteDeviceAlert],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([mockActiveAlert, siteDeviceAlert]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -610,9 +624,9 @@ describe('Alerts', () => {
         deviceId: 'device-2',
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [alert1, alert2],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([alert1, alert2]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -629,9 +643,9 @@ describe('Alerts', () => {
         siteId: 'site-2',
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [alert1, alert2],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([alert1, alert2]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -653,9 +667,9 @@ describe('Alerts', () => {
         startDate: Date.now() - 24 * 60 * 60 * 1000, // 1 day ago
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [oldAlert, recentAlert],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([oldAlert, recentAlert]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -667,7 +681,7 @@ describe('Alerts', () => {
 
   describe('Data Validation and Edge Cases', () => {
     test('handles empty alarm data gracefully', async () => {
-      mockGetAlarmData.mockResolvedValue({ data: [] });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(axiosResponse([]));
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -685,9 +699,13 @@ describe('Alerts', () => {
         // Missing required fields
       };
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [malformedAlert, mockActiveAlert],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        // Deliberately malformed data, which the types don't allow.
+        axiosResponse([
+          malformedAlert,
+          mockActiveAlert,
+        ] as unknown as AlarmsResponse),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -707,9 +725,9 @@ describe('Alerts', () => {
         },
       ];
 
-      mockGetAlarmData.mockResolvedValue({
-        data: duplicateSiteAlerts,
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse(duplicateSiteAlerts),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -731,9 +749,9 @@ describe('Alerts', () => {
         alarmId: `resolved-${i}`,
       }));
 
-      mockGetAlarmData.mockResolvedValue({
-        data: [...multipleActive, ...multipleResolved],
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([...multipleActive, ...multipleResolved]),
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 
@@ -744,9 +762,9 @@ describe('Alerts', () => {
     });
 
     test('hides counts when no alerts of that type exist', async () => {
-      mockGetAlarmData.mockResolvedValue({
-        data: [mockResolvedAlert], // Only resolved alert
-      });
+      vi.mocked(mockGetAlarmData).mockResolvedValue(
+        axiosResponse([mockResolvedAlert]), // Only resolved alert
+      );
 
       renderWithRouter(<Alerts setTrialDate={mockSetTrialDate} />);
 

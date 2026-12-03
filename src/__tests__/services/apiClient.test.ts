@@ -12,12 +12,12 @@ const mockAxiosCreate = vi.fn();
 const mockInterceptorsRequest = { use: vi.fn() };
 const mockInterceptorsResponse = { use: vi.fn() };
 
-vi.mock('axios', () => {
-  const actual = vi.importActual('axios');
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<typeof import('axios')>('axios');
   return {
     ...actual,
     default: {
-      ...(actual as Record<string, unknown>).default,
+      ...actual.default,
       create: mockAxiosCreate,
     },
     create: mockAxiosCreate,
@@ -159,21 +159,16 @@ describe('apiClient', () => {
 
   describe('response interceptor', () => {
     let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-    let originalLocation: Location;
 
     beforeEach(() => {
       consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-      // Save original location and mock it
-      originalLocation = window.location;
-      // @ts-expect-error - mocking window.location
-      delete window.location;
-      window.location = { ...originalLocation, href: '' };
+      // Mock window.location so the redirect can be observed
+      vi.stubGlobal('location', { ...window.location, href: '' });
     });
 
     afterEach(() => {
       consoleLogSpy.mockRestore();
-      // Restore original location
-      window.location = originalLocation;
+      vi.unstubAllGlobals();
     });
 
     it('should log error and redirect to pricing page for 403 subscription error', async () => {

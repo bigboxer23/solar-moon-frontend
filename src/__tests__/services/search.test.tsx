@@ -29,6 +29,7 @@ import {
   WEEK,
   YEAR,
 } from '../../services/search';
+import { searchResponse } from '../testUtils';
 
 vi.mock('../../components/views/reports/ReportUtils', () => ({
   TOTAL_REAL_POWER: 'Total Real Power',
@@ -261,7 +262,7 @@ describe('search service', () => {
 
   describe('parseSearchReturn', () => {
     test('parses search return data correctly', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -276,7 +277,7 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseSearchReturn(mockData);
 
@@ -293,7 +294,7 @@ describe('search service', () => {
 
     test('drops last bucket when bucket size indicates it should be dropped', () => {
       const now = Date.now();
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -308,7 +309,7 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       // For 1m buckets, always drop the last one
       const result = parseSearchReturn(mockData, '1m');
@@ -322,7 +323,7 @@ describe('search service', () => {
 
     test('keeps all buckets when bucket size indicates it should not be dropped', () => {
       const now = Date.now();
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -337,7 +338,7 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       // For 3h buckets, keep if more than 20 minutes old
       const result = parseSearchReturn(mockData, '3h');
@@ -346,7 +347,7 @@ describe('search service', () => {
     });
 
     test('works without bucket size parameter (backward compatibility)', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -357,22 +358,22 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseSearchReturn(mockData);
 
       expect(result).toHaveLength(1);
-      expect(result[0].values).toBe(10.5);
+      expect(result[0]!.values).toBe(10.5);
     });
   });
 
   describe('getAggregationValue', () => {
     test('returns rounded aggregation value when data exists', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'test-label': { value: 10.7 },
         },
-      };
+      });
 
       const result = getAggregationValue(mockData, 'test-label');
       expect(result).toBe(11);
@@ -384,11 +385,11 @@ describe('search service', () => {
     });
 
     test('returns 0 when aggregation label does not exist', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'other-label': { value: 10.7 },
         },
-      };
+      });
 
       // With TypeScript migration, this now safely returns 0 instead of throwing
       expect(getAggregationValue(mockData, 'test-label')).toBe(0);
@@ -397,33 +398,33 @@ describe('search service', () => {
 
   describe('getInformationalErrorInfo', () => {
     test('returns null when no errors', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'sterms#informationalErrorString': {
             buckets: [],
           },
         },
-      };
+      });
 
       const result = getInformationalErrorInfo(mockData);
       expect(result).toBeNull();
     });
 
     test('returns error string when errors exist', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'sterms#informationalErrorString': {
             buckets: [{ key: 'Error 1\nError 2' }, { key: 'Error 3\n' }],
           },
         },
-      };
+      });
 
       const result = getInformationalErrorInfo(mockData);
       expect(result).toBe('Error 1\nError 2\nError 3');
     });
 
     test('filters out "Waiting For Restart" errors', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'sterms#informationalErrorString': {
             buckets: [
@@ -432,20 +433,20 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = getInformationalErrorInfo(mockData);
       expect(result).toBe('Error 1\nError 2');
     });
 
     test('filters out empty lines', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'sterms#informationalErrorString': {
             buckets: [{ key: 'Error 1\n\nError 2\n   \n' }],
           },
         },
-      };
+      });
 
       const result = getInformationalErrorInfo(mockData);
       expect(result).toBe('Error 1\nError 2');
@@ -454,7 +455,7 @@ describe('search service', () => {
 
   describe('parseStackedTimeSeriesData', () => {
     test('parses stacked time series data correctly', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -476,7 +477,7 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const deviceIdToName: Record<string, string> = {
         device1: 'Device One',
@@ -499,7 +500,7 @@ describe('search service', () => {
     });
 
     test('uses device ID as name when mapping not found', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -517,15 +518,15 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseStackedTimeSeriesData(mockData, {});
 
-      expect(result[0].name).toBe('unknown-device');
+      expect(result[0]!.name).toBe('unknown-device');
     });
 
     test('handles alternative value field "1"', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -543,15 +544,15 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseStackedTimeSeriesData(mockData, {});
-      expect(result[0].avg).toBe(20.5);
+      expect(result[0]!.avg).toBe(20.5);
     });
 
     test('drops last bucket when bucket size indicates it should be dropped', () => {
       const now = Date.now();
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -580,17 +581,17 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       // For 1m buckets, always drop the last one
       const result = parseStackedTimeSeriesData(mockData, {}, '1m');
 
       expect(result).toHaveLength(1);
-      expect(result[0].avg).toBe(10.5);
+      expect(result[0]!.avg).toBe(10.5);
     });
 
     test('works without bucket size parameter (backward compatibility)', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -608,22 +609,22 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseStackedTimeSeriesData(mockData, {});
 
       expect(result).toHaveLength(1);
-      expect(result[0].avg).toBe(10.5);
+      expect(result[0]!.avg).toBe(10.5);
     });
   });
 
   describe('parseMaxData', () => {
     test('returns max value from aggregation', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           'max#max': { value: 42.7 },
         },
-      };
+      });
 
       const result = parseMaxData(mockData);
       expect(result).toBe(42.7);
@@ -632,7 +633,7 @@ describe('search service', () => {
 
   describe('parseCurrentPower', () => {
     test('returns power value from hits when data is fresh', () => {
-      const mockData = {
+      const mockData = searchResponse({
         hits: {
           hits: [
             {
@@ -643,18 +644,18 @@ describe('search service', () => {
             },
           ],
         },
-      };
+      });
 
       const result = parseCurrentPower(mockData);
       expect(result).toBe(1500.5);
     });
 
     test('returns 0 when no hits', () => {
-      const mockData = {
+      const mockData = searchResponse({
         hits: {
           hits: [],
         },
-      };
+      });
 
       const result = parseCurrentPower(mockData);
       expect(result).toBe(0);
@@ -662,7 +663,7 @@ describe('search service', () => {
 
     test('returns 0 when data is stale', () => {
       const staleTimestamp = new Date(Date.now() - FORTY_FIVE - 1000);
-      const mockData = {
+      const mockData = searchResponse({
         hits: {
           hits: [
             {
@@ -673,7 +674,7 @@ describe('search service', () => {
             },
           ],
         },
-      };
+      });
 
       const result = parseCurrentPower(mockData);
       expect(result).toBe(0);
@@ -682,7 +683,7 @@ describe('search service', () => {
 
   describe('parseCurrentVoltage', () => {
     test('returns voltage value from hits', () => {
-      const mockData = {
+      const mockData = searchResponse({
         hits: {
           hits: [
             {
@@ -693,7 +694,7 @@ describe('search service', () => {
             },
           ],
         },
-      };
+      });
 
       const result = parseCurrentVoltage(mockData);
       expect(result).toBe(240.5);
@@ -702,7 +703,7 @@ describe('search service', () => {
 
   describe('parseCurrentAmperage', () => {
     test('returns current value from hits', () => {
-      const mockData = {
+      const mockData = searchResponse({
         hits: {
           hits: [
             {
@@ -713,7 +714,7 @@ describe('search service', () => {
             },
           ],
         },
-      };
+      });
 
       const result = parseCurrentAmperage(mockData);
       expect(result).toBe(12.5);
@@ -722,7 +723,7 @@ describe('search service', () => {
 
   describe('parseAndCondenseStackedTimeSeriesData', () => {
     test('condenses stacked time series data by summing values', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -755,7 +756,7 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseAndCondenseStackedTimeSeriesData(mockData);
 
@@ -771,7 +772,7 @@ describe('search service', () => {
     });
 
     test('handles alternative value field "1"', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -793,15 +794,15 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseAndCondenseStackedTimeSeriesData(mockData);
-      expect(result[0].values).toBe(15.0);
+      expect(result[0]!.values).toBe(15.0);
     });
 
     test('drops last bucket when bucket size indicates it should be dropped', () => {
       const now = Date.now();
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -834,17 +835,17 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       // For 1m buckets, always drop the last one
       const result = parseAndCondenseStackedTimeSeriesData(mockData, '1m');
 
       expect(result).toHaveLength(1);
-      expect(result[0].values).toBe(15.5); // 10.5 + 5.0
+      expect(result[0]!.values).toBe(15.5); // 10.5 + 5.0
     });
 
     test('works without bucket size parameter (backward compatibility)', () => {
-      const mockData = {
+      const mockData = searchResponse({
         aggregations: {
           [DATE_HISTO]: {
             buckets: [
@@ -862,12 +863,12 @@ describe('search service', () => {
             ],
           },
         },
-      };
+      });
 
       const result = parseAndCondenseStackedTimeSeriesData(mockData);
 
       expect(result).toHaveLength(1);
-      expect(result[0].values).toBe(10.0);
+      expect(result[0]!.values).toBe(10.0);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import React from 'react';
+import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
 import { DAY, HOUR, MONTH, WEEK, YEAR } from '../../services/search';
@@ -698,8 +699,8 @@ describe('Utils', () => {
   });
 
   describe('maybeSetTimeWindow', () => {
-    let mockSetNextDisabled: vi.Mock;
-    let mockSetStartDate: vi.Mock;
+    let mockSetNextDisabled: Mock;
+    let mockSetStartDate: Mock;
 
     beforeEach(() => {
       mockSetStartDate = vi.fn();

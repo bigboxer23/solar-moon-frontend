@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
 import DeviceBlock from '../../../components/device-block/DeviceBlock';
@@ -36,14 +37,15 @@ const renderWithRouter = (component: React.ReactElement) => {
 };
 
 describe('DeviceBlock', () => {
-  let truncate: vi.Mock;
-  let transformMultiLineForHTMLDisplay: vi.Mock;
+  let truncate: Mock;
+  let transformMultiLineForHTMLDisplay: Mock;
 
   beforeEach(async () => {
     const utils = await import('../../../utils/Utils');
-    truncate = utils.truncate as vi.Mock;
-    transformMultiLineForHTMLDisplay =
-      utils.transformMultiLineForHTMLDisplay as vi.Mock;
+    truncate = vi.mocked(utils.truncate);
+    transformMultiLineForHTMLDisplay = vi.mocked(
+      utils.transformMultiLineForHTMLDisplay,
+    );
 
     vi.clearAllMocks();
     truncate.mockImplementation((text: string, length: number) =>

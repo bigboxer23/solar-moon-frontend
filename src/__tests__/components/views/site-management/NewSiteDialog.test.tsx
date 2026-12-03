@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 
 import NewSiteDialog from '../../../../components/views/site-management/NewSiteDialog';
 import { addDevice } from '../../../../services/services';
+import { axiosResponse } from '../../../testUtils';
 
 vi.mock('../../../../services/services', () => ({
   addDevice: vi.fn(),
@@ -30,14 +31,14 @@ describe('NewSiteDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    addDevice.mockResolvedValue({
-      data: {
+    vi.mocked(addDevice).mockResolvedValue(
+      axiosResponse({
         id: 'new-site-1',
         name: 'New Site',
         deviceName: 'New Site',
         site: 'New Site',
-      },
-    });
+      }),
+    );
   });
 
   test('renders modal when show is true', () => {
@@ -78,7 +79,7 @@ describe('NewSiteDialog', () => {
     const closeButton = closeButtons.find((button) =>
       button.className.includes('Button-icon'),
     );
-    fireEvent.click(closeButton);
+    fireEvent.click(closeButton!);
 
     expect(mockSetShow).toHaveBeenCalledWith(false);
   });
@@ -183,7 +184,7 @@ describe('NewSiteDialog', () => {
   });
 
   test('handles creation error gracefully', async () => {
-    addDevice.mockRejectedValue(new Error('Creation failed'));
+    vi.mocked(addDevice).mockRejectedValue(new Error('Creation failed'));
 
     render(<NewSiteDialog {...defaultProps} />);
 
@@ -217,7 +218,7 @@ describe('NewSiteDialog', () => {
 
     // Submit the form by submitting the form element
     const form = screen.getByRole('dialog').querySelector('form');
-    fireEvent.submit(form);
+    fireEvent.submit(form!);
 
     await waitFor(() => {
       expect(addDevice).toHaveBeenCalled();
@@ -269,7 +270,7 @@ describe('NewSiteDialog', () => {
   });
 
   test('disables button when loading', async () => {
-    addDevice.mockImplementation(() => new Promise(() => {})); // Never resolving promise
+    vi.mocked(addDevice).mockImplementation(() => new Promise(() => {})); // Never resolving promise
 
     render(<NewSiteDialog {...defaultProps} />);
 
@@ -286,7 +287,7 @@ describe('NewSiteDialog', () => {
   });
 
   test('shows spinner when loading', async () => {
-    addDevice.mockImplementation(() => new Promise(() => {})); // Never resolving promise
+    vi.mocked(addDevice).mockImplementation(() => new Promise(() => {})); // Never resolving promise
 
     render(<NewSiteDialog {...defaultProps} />);
 

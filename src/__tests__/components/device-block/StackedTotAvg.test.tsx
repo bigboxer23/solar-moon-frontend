@@ -76,13 +76,13 @@ const renderWithIntl = (component: React.ReactElement) => {
 describe('StackedTotAvg', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'k',
       powerValue: 15.5,
       decimals: 2,
     });
-    roundToDecimals.mockImplementation((value: number, decimals: number) =>
-      Number(value.toFixed(decimals)),
+    vi.mocked(roundToDecimals).mockImplementation((value, decimals) =>
+      Number(Number(value).toFixed(decimals)),
     );
   });
 
@@ -131,12 +131,12 @@ describe('StackedTotAvg', () => {
   });
 
   test('uses power scaling information correctly', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'M',
       powerValue: 2.5,
       decimals: 3,
     });
-    roundToDecimals.mockReturnValue(2.5);
+    vi.mocked(roundToDecimals).mockReturnValue(2.5);
 
     renderWithIntl(<StackedTotAvg avg={4.5} total={2500000} />);
 
@@ -150,12 +150,12 @@ describe('StackedTotAvg', () => {
   });
 
   test('handles zero values', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: '',
       powerValue: 0,
       decimals: 0,
     });
-    roundToDecimals.mockReturnValue(0);
+    vi.mocked(roundToDecimals).mockReturnValue(0);
 
     renderWithIntl(<StackedTotAvg avg={0} total={0} />);
 
@@ -171,12 +171,12 @@ describe('StackedTotAvg', () => {
   });
 
   test('handles large power values with appropriate scaling', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'G',
       powerValue: 1.25,
       decimals: 2,
     });
-    roundToDecimals.mockReturnValue(1.25);
+    vi.mocked(roundToDecimals).mockReturnValue(1.25);
 
     renderWithIntl(<StackedTotAvg avg={125.7} total={1250000000} />);
 
@@ -224,12 +224,12 @@ describe('StackedTotAvg', () => {
   });
 
   test('handles edge case with very small values', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'm',
       powerValue: 500,
       decimals: 0,
     });
-    roundToDecimals.mockReturnValue(500);
+    vi.mocked(roundToDecimals).mockReturnValue(500);
 
     renderWithIntl(<StackedTotAvg avg={0.001} total={0.5} />);
 
@@ -245,7 +245,7 @@ describe('StackedTotAvg', () => {
   });
 
   test('roundToDecimals is called with correct parameters', () => {
-    getPowerScalingInformation.mockReturnValue({
+    vi.mocked(getPowerScalingInformation).mockReturnValue({
       unitPrefix: 'k',
       powerValue: 123.456789,
       decimals: 2,

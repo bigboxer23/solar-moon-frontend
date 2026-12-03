@@ -9,7 +9,9 @@ import { vi } from 'vitest';
 
 import Device from '../../../../components/views/site-management/Device';
 import { deleteDevice, updateDevice } from '../../../../services/services';
+import type { Device as DeviceType } from '../../../../types/models';
 import { findSiteNameFromSiteId } from '../../../../utils/Utils';
+import { axiosResponse } from '../../../testUtils';
 
 vi.mock('../../../../services/services', () => ({
   deleteDevice: vi.fn(),
@@ -31,7 +33,7 @@ vi.mock('uuid', () => ({
 
 describe('Device', () => {
   const mockSetDevices = vi.fn();
-  const mockDeviceData = {
+  const mockDeviceData: DeviceType = {
     id: 'device-1',
     name: 'Test Device',
     deviceName: 'test-device',
@@ -40,15 +42,17 @@ describe('Device', () => {
     notificationsDisabled: false,
   };
 
-  const mockDevices = [
+  const mockDevices: DeviceType[] = [
     {
       id: 'site-1',
       name: 'Test Site',
+      deviceName: 'Test Site',
       isSite: true,
     },
     {
       id: 'site-2',
       name: 'Another Site',
+      deviceName: 'Another Site',
       isSite: true,
     },
     mockDeviceData,
@@ -56,11 +60,11 @@ describe('Device', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    findSiteNameFromSiteId.mockReturnValue('Test Site');
-    updateDevice.mockResolvedValue({
-      data: { ...mockDeviceData, id: 'device-1' },
-    });
-    deleteDevice.mockResolvedValue();
+    vi.mocked(findSiteNameFromSiteId).mockReturnValue('Test Site');
+    vi.mocked(updateDevice).mockResolvedValue(
+      axiosResponse({ ...mockDeviceData, id: 'device-1' }),
+    );
+    vi.mocked(deleteDevice).mockResolvedValue(axiosResponse(undefined));
   });
 
   test('renders device component with device name', () => {
@@ -224,7 +228,7 @@ describe('Device', () => {
   });
 
   test('shows spinner when loading', async () => {
-    updateDevice.mockImplementation(
+    vi.mocked(updateDevice).mockImplementation(
       () => new Promise((resolve) => setTimeout(resolve, 100)),
     );
 
@@ -248,7 +252,7 @@ describe('Device', () => {
   });
 
   test('handles update error gracefully', async () => {
-    updateDevice.mockRejectedValue(new Error('Update failed'));
+    vi.mocked(updateDevice).mockRejectedValue(new Error('Update failed'));
 
     render(
       <Device
@@ -317,7 +321,7 @@ describe('Device', () => {
     const [, confirmDeleteButton] = screen.getAllByRole('button', {
       name: /delete device/i,
     });
-    fireEvent.click(confirmDeleteButton);
+    fireEvent.click(confirmDeleteButton!);
 
     await waitFor(() => {
       expect(deleteDevice).toHaveBeenCalledWith('device-1');
@@ -329,7 +333,7 @@ describe('Device', () => {
   });
 
   test('handles delete error gracefully', async () => {
-    deleteDevice.mockRejectedValue(new Error('Delete failed'));
+    vi.mocked(deleteDevice).mockRejectedValue(new Error('Delete failed'));
 
     render(
       <Device
@@ -345,7 +349,7 @@ describe('Device', () => {
     const [, confirmDeleteButton] = screen.getAllByRole('button', {
       name: /delete device/i,
     });
-    fireEvent.click(confirmDeleteButton);
+    fireEvent.click(confirmDeleteButton!);
 
     await waitFor(() => {
       expect(deleteDevice).toHaveBeenCalled();
@@ -372,7 +376,7 @@ describe('Device', () => {
 
   test('disables buttons when loading', async () => {
     // Make the promise never resolve so we can check loading state
-    updateDevice.mockImplementation(() => new Promise(() => {}));
+    vi.mocked(updateDevice).mockImplementation(() => new Promise(() => {}));
 
     render(
       <Device

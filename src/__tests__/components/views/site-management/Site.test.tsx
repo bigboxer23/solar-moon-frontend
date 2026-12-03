@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 
 import Site from '../../../../components/views/site-management/Site';
 import { deleteDevice, getDevices } from '../../../../services/services';
+import type { Device } from '../../../../types/models';
 import { sortDevicesWithDisabled } from '../../../../utils/Utils';
+import { axiosResponse } from '../../../testUtils';
 
 vi.mock('../../../../services/services', () => ({
   deleteDevice: vi.fn(),
@@ -11,7 +14,9 @@ vi.mock('../../../../services/services', () => ({
 }));
 
 vi.mock('../../../../utils/Utils', () => ({
-  sortDevicesWithDisabled: vi.fn((a, b) => a.name.localeCompare(b.name)),
+  sortDevicesWithDisabled: vi.fn((a: Device, b: Device) =>
+    (a.name ?? '').localeCompare(b.name ?? ''),
+  ),
 }));
 
 vi.mock('react-icons/ai', () => ({
@@ -20,14 +25,14 @@ vi.mock('react-icons/ai', () => ({
 
 // Mock child components
 vi.mock('../../../../components/views/site-management/Device', () => {
-  const MockDevice = function ({ data }) {
+  const MockDevice = function ({ data }: { data: Device }) {
     return <div data-testid={`device-${data.id}`}>{data.name}</div>;
   };
   return { default: MockDevice };
 });
 
 vi.mock('../../../../components/views/site-management/SiteAttributes', () => {
-  const MockSiteAttributes = function ({ data }) {
+  const MockSiteAttributes = function ({ data }: { data: Device }) {
     return <div data-testid={`site-attributes-${data.id}`}>{data.name}</div>;
   };
   return { default: MockSiteAttributes };
@@ -41,40 +46,45 @@ describe('Site', () => {
   const mockSetDevices = vi.fn();
   const mockSetActiveSiteId = vi.fn();
 
-  const mockSiteData = {
+  const mockSiteData: Device = {
     id: 'site-1',
     name: 'Test Site',
+    deviceName: 'Test Site',
     isSite: true,
   };
 
-  const mockDevices = [
+  const mockDevices: Device[] = [
     {
       id: 'site-1',
       name: 'Test Site',
+      deviceName: 'Test Site',
       site: 'Test Site',
       isSite: true,
     },
     {
       id: 'device-1',
       name: 'Test Device 1',
+      deviceName: 'Test Device 1',
       siteId: 'site-1',
       isSite: false,
     },
     {
       id: 'device-2',
       name: 'Test Device 2',
+      deviceName: 'Test Device 2',
       siteId: 'site-1',
       isSite: false,
     },
     {
       id: 'other-device',
       name: 'Other Device',
+      deviceName: 'Other Device',
       siteId: 'other-site',
       isSite: false,
     },
   ];
 
-  const defaultProps = {
+  const defaultProps: ComponentProps<typeof Site> = {
     data: mockSiteData,
     devices: mockDevices,
     setDevices: mockSetDevices,
@@ -83,8 +93,8 @@ describe('Site', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    getDevices.mockResolvedValue({ data: [] });
-    deleteDevice.mockResolvedValue();
+    vi.mocked(getDevices).mockResolvedValue(axiosResponse([]));
+    vi.mocked(deleteDevice).mockResolvedValue(axiosResponse(undefined));
   });
 
   test('renders site attributes for matching sites', () => {
@@ -120,7 +130,12 @@ describe('Site', () => {
   });
 
   test('does not render delete site button when site is noSite', () => {
-    const noSiteData = { id: 'no-site', name: 'No Site', isSite: true };
+    const noSiteData: Device = {
+      id: 'no-site',
+      name: 'No Site',
+      deviceName: 'No Site',
+      isSite: true,
+    };
     render(<Site {...defaultProps} data={noSiteData} />);
 
     expect(
@@ -149,7 +164,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton; // The second one is in the modal
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       expect(deleteDevice).toHaveBeenCalledWith('site-1');
@@ -166,7 +181,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton;
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       expect(getDevices).toHaveBeenCalled();
@@ -174,10 +189,14 @@ describe('Site', () => {
   });
 
   test('updates devices list after successful deletion', async () => {
-    const newDevicesData = [
-      { id: 'remaining-device', name: 'Remaining Device' },
+    const newDevicesData: Device[] = [
+      {
+        id: 'remaining-device',
+        name: 'Remaining Device',
+        deviceName: 'Remaining Device',
+      },
     ];
-    getDevices.mockResolvedValue({ data: newDevicesData });
+    vi.mocked(getDevices).mockResolvedValue(axiosResponse(newDevicesData));
 
     render(<Site {...defaultProps} />);
 
@@ -188,7 +207,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton;
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       expect(mockSetDevices).toHaveBeenCalledWith(newDevicesData);
@@ -205,7 +224,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton;
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       expect(mockSetActiveSiteId).toHaveBeenCalledWith('no-site');
@@ -213,7 +232,7 @@ describe('Site', () => {
   });
 
   test('handles deletion error gracefully', async () => {
-    deleteDevice.mockRejectedValue(new Error('Deletion failed'));
+    vi.mocked(deleteDevice).mockRejectedValue(new Error('Deletion failed'));
 
     render(<Site {...defaultProps} />);
 
@@ -224,7 +243,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton;
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       expect(deleteDevice).toHaveBeenCalled();
@@ -236,7 +255,7 @@ describe('Site', () => {
   });
 
   test('shows spinner when loading', async () => {
-    deleteDevice.mockImplementation(() => new Promise(() => {})); // Never resolving promise
+    vi.mocked(deleteDevice).mockImplementation(() => new Promise(() => {})); // Never resolving promise
 
     const { container } = render(<Site {...defaultProps} />);
 
@@ -247,7 +266,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton;
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       const spinner = container.querySelector('svg.animate-spin');
@@ -256,7 +275,7 @@ describe('Site', () => {
   });
 
   test('disables delete button when loading', async () => {
-    deleteDevice.mockImplementation(() => new Promise(() => {})); // Never resolving promise
+    vi.mocked(deleteDevice).mockImplementation(() => new Promise(() => {})); // Never resolving promise
 
     render(<Site {...defaultProps} />);
 
@@ -267,7 +286,7 @@ describe('Site', () => {
       name: /delete site/i,
     });
     const [, confirmButton] = confirmDeleteButton;
-    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton!);
 
     await waitFor(() => {
       expect(deleteButton).toBeDisabled();

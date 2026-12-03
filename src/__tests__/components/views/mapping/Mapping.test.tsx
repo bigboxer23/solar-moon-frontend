@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { AxiosResponse } from 'axios';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -7,6 +6,7 @@ import { vi } from 'vitest';
 import Mapping from '../../../../components/views/mapping/Mapping';
 import { deleteMapping, getMappings } from '../../../../services/services';
 import type { Mapping as MappingType } from '../../../../types/models';
+import { axiosResponse } from '../../../testUtils';
 
 vi.mock('../../../../services/services', () => ({
   deleteMapping: vi.fn(),
@@ -88,10 +88,8 @@ vi.mock('../../../../components/views/mapping/MappingConstants', () => ({
   },
 }));
 
-const mockGetMappings = getMappings as vi.MockedFunction<typeof getMappings>;
-const mockDeleteMapping = deleteMapping as vi.MockedFunction<
-  typeof deleteMapping
->;
+const mockGetMappings = vi.mocked(getMappings);
+const mockDeleteMapping = vi.mocked(deleteMapping);
 
 const renderWithRouter = (
   component: React.ReactElement,
@@ -110,12 +108,8 @@ describe('Mapping', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetMappings.mockResolvedValue({
-      data: mockMappings,
-    } as AxiosResponse<MappingType[]>);
-    mockDeleteMapping.mockResolvedValue({
-      data: undefined,
-    } as AxiosResponse<void>);
+    mockGetMappings.mockResolvedValue(axiosResponse(mockMappings));
+    mockDeleteMapping.mockResolvedValue(axiosResponse(undefined));
   });
 
   test('renders mapping page layout', async () => {
@@ -285,9 +279,7 @@ describe('Mapping', () => {
   });
 
   test('handles empty mappings array', async () => {
-    mockGetMappings.mockResolvedValue({
-      data: [],
-    } as AxiosResponse<MappingType[]>);
+    mockGetMappings.mockResolvedValue(axiosResponse([]));
 
     renderWithRouter(<Mapping />);
 

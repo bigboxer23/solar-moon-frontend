@@ -7,24 +7,11 @@ import {
   getAlarmData,
   getSubscriptionInformation,
 } from '../../../services/services';
+import type { AlertData } from '../../../types/api';
 import { compare } from '../../../utils/Utils';
 import Loader from '../../common/Loader';
 import Alert from './Alert';
 import AlertsFilter from './AlertsFilter';
-
-interface AlertData {
-  alarmId: string;
-  deviceId: string;
-  deviceName: string;
-  deviceSite: string;
-  siteId: string;
-  siteName: string;
-  state: number;
-  startDate: number;
-  endDate: number;
-  message: string;
-  deviceDisabled?: boolean;
-}
 
 interface DropdownOption {
   value: string;
@@ -90,7 +77,7 @@ export default function Alerts({ setTrialDate }: AlertsProps): ReactElement {
 
   const loadData = () => {
     getAlarmData().then(({ data }) => {
-      const alarms = data as unknown as AlertData[];
+      const alarms = data;
       const active = alarms
         .filter((d) => d.state > 0)
         .sort((row, row2) => row2.startDate - row.startDate);

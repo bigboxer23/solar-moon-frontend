@@ -71,7 +71,7 @@ describe('NewSiteExampleDialog', () => {
     const closeButton = closeButtons.find((button) =>
       button.className.includes('Button-icon'),
     );
-    fireEvent.click(closeButton);
+    fireEvent.click(closeButton!);
 
     expect(mockSetShow).toHaveBeenCalledWith(false);
   });

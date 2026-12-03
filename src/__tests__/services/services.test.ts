@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 // Mock the API client
 // Import after mocking
 import { vi } from 'vitest';
@@ -154,17 +155,19 @@ describe('services', () => {
   });
 
   describe('site and overview services', () => {
-    let dateNowSpy: vi.SpyInstance;
+    let dateNowSpy: MockInstance;
 
     beforeEach(() => {
       // Mock Date.now() to return a fixed timestamp
       dateNowSpy = vi.spyOn(Date, 'now').mockReturnValue(1672531200000); // 2023-01-01T00:00:00Z
-      (getAvgTotalBody as vi.Mock).mockReturnValue({
+      vi.mocked(getAvgTotalBody).mockReturnValue({
         type: 'avgTotal',
+        timeZone: 'UTC',
+        bucketSize: '1h',
         startDate: 1672444800000,
         endDate: 1672531200000,
       });
-      (getBucketSize as vi.Mock).mockReturnValue('1h');
+      vi.mocked(getBucketSize).mockReturnValue('1h');
     });
 
     afterEach(() => {
@@ -186,6 +189,8 @@ describe('services', () => {
       );
       expect(api.post).toHaveBeenCalledWith('sites/site-123', {
         type: 'avgTotal',
+        timeZone: 'UTC',
+        bucketSize: '1h',
         startDate: 1672444800000,
         endDate: 1672531200000,
         daylight: true, // offset === DAY
@@ -203,6 +208,7 @@ describe('services', () => {
       expect(getBucketSize).toHaveBeenCalledWith(offset, GROUPED_BAR);
       expect(api.post).toHaveBeenCalledWith('sites/site-123', {
         type: 'avgTotal',
+        timeZone: 'UTC',
         startDate: 1672444800000,
         endDate: 1672531200000,
         daylight: false, // offset !== DAY
@@ -239,6 +245,8 @@ describe('services', () => {
       );
       expect(api.post).toHaveBeenCalledWith('overview', {
         type: 'avgTotal',
+        timeZone: 'UTC',
+        bucketSize: '1h',
         startDate: 1672444800000,
         endDate: 1672531200000,
         daylight: true, // offset === DAY
@@ -248,10 +256,14 @@ describe('services', () => {
 
   describe('data page services', () => {
     beforeEach(() => {
-      (getDataPageBody as vi.Mock).mockReturnValue({
+      vi.mocked(getDataPageBody).mockReturnValue({
         deviceId: 'device-123',
         siteId: 'site-456',
         type: 'data',
+        timeZone: 'UTC',
+        startDate: 1672444800000,
+        endDate: 1672531200000,
+        bucketSize: '1h',
         filterErrors: true,
         offset: 0,
         size: 50,
@@ -293,6 +305,10 @@ describe('services', () => {
         deviceId: 'device-123',
         siteId: 'site-456',
         type: 'data',
+        timeZone: 'UTC',
+        startDate: 1672444800000,
+        endDate: 1672531200000,
+        bucketSize: '1h',
         filterErrors: true,
         offset: 0,
         size: 50,
@@ -355,6 +371,10 @@ describe('services', () => {
         deviceId: 'device-123',
         siteId: 'site-456',
         type: 'data',
+        timeZone: 'UTC',
+        startDate: 1672444800000,
+        endDate: 1672531200000,
+        bucketSize: '1h',
         filterErrors: true,
         offset: 0,
         size: 50,

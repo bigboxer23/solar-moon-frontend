@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 
 import OverviewChart from '../../../../components/views/dashboard/OverviewChart';
@@ -7,24 +8,31 @@ import {
   parseAndCondenseStackedTimeSeriesData,
   parseSearchReturn,
 } from '../../../../services/search';
+import type { SitesOverviewData } from '../../../../types/api';
 import {
   maybeSetTimeWindow,
   timeLabel,
   useStickyState,
 } from '../../../../utils/Utils';
+import { searchResponse } from '../../../testUtils';
 
-interface ChartData {
+interface ChartPoint {
   date: number;
   values: number;
 }
 
-interface SiteData {
-  timeSeries: ChartData[];
-}
+/** Search payloads carry their already-parsed points for the mocked parsers. */
+const toSearch = (points: ChartPoint[]) => searchResponse({ points });
 
-interface SitesDataMap {
-  [key: string]: SiteData;
-}
+const toSite = (points: ChartPoint[]) => ({
+  timeSeries: toSearch(points),
+  weeklyMaxPower: searchResponse({}),
+  avg: {},
+  total: {},
+});
+
+const HOUR = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR;
 
 // Mock react-chartjs-2 components
 vi.mock('react-chartjs-2', () => ({
@@ -68,10 +76,14 @@ vi.mock('react-chartjs-2', () => ({
 
 // Mock external dependencies
 vi.mock('../../../../services/search', () => ({
-  DAY: 'DAY',
+  DAY: 24 * 60 * 60 * 1000,
   getBucketSize: vi.fn(() => '1m'),
-  parseAndCondenseStackedTimeSeriesData: vi.fn((data: unknown) => data || []),
-  parseSearchReturn: vi.fn((data: unknown) => data || []),
+  parseAndCondenseStackedTimeSeriesData: vi.fn(
+    (data: { points?: unknown[] } | null) => data?.points ?? [],
+  ),
+  parseSearchReturn: vi.fn(
+    (data: { points?: unknown[] } | null) => data?.points ?? [],
+  ),
 }));
 
 vi.mock('../../../../utils/Utils', () => ({
@@ -83,7 +95,7 @@ vi.mock('../../../../utils/Utils', () => ({
   maybeSetTimeWindow: vi.fn(),
   roundTwoDigit: vi.fn((num: number) => Math.round(num * 100) / 100),
   timeLabel: vi.fn(
-    (startDate: Date, timeIncrement: string) => `${startDate}-${timeIncrement}`,
+    (startDate: Date, timeIncrement: number) => `${startDate}-${timeIncrement}`,
   ),
   useStickyState: vi.fn((defaultValue: string) => [defaultValue, vi.fn()]),
 }));
@@ -113,7 +125,7 @@ vi.mock('classnames', () => {
     return classes
       .filter(Boolean)
       .map((cls) => {
-        if (typeof cls === 'object') {
+        if (cls && typeof cls === 'object') {
           // Handle conditional classes like { 'bg-gray-300': true }
           return Object.entries(cls)
             .filter(([, condition]) => condition)
@@ -128,33 +140,29 @@ vi.mock('classnames', () => {
 });
 
 describe('OverviewChart', () => {
-  const mockOverviewData: ChartData[] = [
+  const mockOverviewData = toSearch([
     { date: Date.now() - 3600000, values: 10 },
     { date: Date.now() - 1800000, values: 15 },
     { date: Date.now(), values: 20 },
-  ];
+  ]);
 
-  const mockSitesData: SitesDataMap = {
-    'Site Alpha': {
-      timeSeries: [
-        { date: Date.now() - 3600000, values: 5 },
-        { date: Date.now() - 1800000, values: 8 },
-        { date: Date.now(), values: 12 },
-      ],
-    },
-    'Site Beta': {
-      timeSeries: [
-        { date: Date.now() - 3600000, values: 3 },
-        { date: Date.now() - 1800000, values: 7 },
-        { date: Date.now(), values: 9 },
-      ],
-    },
+  const mockSitesData: SitesOverviewData = {
+    'Site Alpha': toSite([
+      { date: Date.now() - 3600000, values: 5 },
+      { date: Date.now() - 1800000, values: 8 },
+      { date: Date.now(), values: 12 },
+    ]),
+    'Site Beta': toSite([
+      { date: Date.now() - 3600000, values: 3 },
+      { date: Date.now() - 1800000, values: 7 },
+      { date: Date.now(), values: 9 },
+    ]),
   };
 
-  const defaultProps = {
+  const defaultProps: ComponentProps<typeof OverviewChart> = {
     overviewData: mockOverviewData,
     sitesData: mockSitesData,
-    timeIncrement: 'HOUR',
+    timeIncrement: HOUR,
     setStartDate: vi.fn(),
     startDate: new Date(),
   };
@@ -162,8 +170,8 @@ describe('OverviewChart', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Reset useStickyState mock to return overview as default
-    (useStickyState as vi.Mock).mockReturnValue(['overview', vi.fn()]);
-    (getBucketSize as vi.Mock).mockReturnValue('1m');
+    vi.mocked(useStickyState).mockReturnValue(['overview', vi.fn()]);
+    vi.mocked(getBucketSize).mockReturnValue('1m');
   });
 
   describe('Loading State', () => {
@@ -236,7 +244,7 @@ describe('OverviewChart', () => {
     });
 
     test('renders Line chart for stacked-line type', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-line', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-line', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -245,7 +253,7 @@ describe('OverviewChart', () => {
     });
 
     test('renders Bar chart for stacked-bar type', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-bar', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-bar', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -257,7 +265,7 @@ describe('OverviewChart', () => {
   describe('Graph Type Switching', () => {
     test('switches to overview when overview button clicked', () => {
       const mockSetGraphType = vi.fn();
-      (useStickyState as vi.Mock).mockReturnValue([
+      vi.mocked(useStickyState).mockReturnValue([
         'stacked-line',
         mockSetGraphType,
       ]);
@@ -270,10 +278,7 @@ describe('OverviewChart', () => {
 
     test('switches to stacked-line when line graph button clicked', () => {
       const mockSetGraphType = vi.fn();
-      (useStickyState as vi.Mock).mockReturnValue([
-        'overview',
-        mockSetGraphType,
-      ]);
+      vi.mocked(useStickyState).mockReturnValue(['overview', mockSetGraphType]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -283,10 +288,7 @@ describe('OverviewChart', () => {
 
     test('switches to stacked-bar when bar graph button clicked', () => {
       const mockSetGraphType = vi.fn();
-      (useStickyState as vi.Mock).mockReturnValue([
-        'overview',
-        mockSetGraphType,
-      ]);
+      vi.mocked(useStickyState).mockReturnValue(['overview', mockSetGraphType]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -311,7 +313,8 @@ describe('OverviewChart', () => {
     test('calls maybeSetTimeWindow with positive increment for next button when enabled', () => {
       render(<OverviewChart {...defaultProps} />);
 
-      const nextButton = screen.getByLabelText('next time period');
+      const nextButton =
+        screen.getByLabelText<HTMLButtonElement>('next time period');
       // Only test if button is not disabled
       if (!nextButton.disabled) {
         fireEvent.click(nextButton);
@@ -342,11 +345,11 @@ describe('OverviewChart', () => {
       render(<OverviewChart {...defaultProps} />);
 
       expect(parseSearchReturn).toHaveBeenCalledWith(
-        mockSitesData['Site Alpha'].timeSeries,
+        mockSitesData['Site Alpha']!.timeSeries,
         '1m',
       );
       expect(parseSearchReturn).toHaveBeenCalledWith(
-        mockSitesData['Site Beta'].timeSeries,
+        mockSitesData['Site Beta']!.timeSeries,
         '1m',
       );
     });
@@ -376,7 +379,7 @@ describe('OverviewChart', () => {
     });
 
     test('passes correct sites dataset to stacked-line chart', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-line', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-line', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -391,7 +394,7 @@ describe('OverviewChart', () => {
     });
 
     test('passes correct sites dataset to stacked-bar chart', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-bar', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-bar', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -425,7 +428,7 @@ describe('OverviewChart', () => {
     });
 
     test('configures sites options correctly for stacked charts', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-line', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-line', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -445,7 +448,7 @@ describe('OverviewChart', () => {
 
     test('uses correct axis label formatter for DAY increment', () => {
       // Test with DAY increment
-      render(<OverviewChart {...defaultProps} timeIncrement='DAY' />);
+      render(<OverviewChart {...defaultProps} timeIncrement={DAY_MS} />);
       const lineChart = screen.getByTestId('line-chart');
       const chartOptions = JSON.parse(
         lineChart.getAttribute('data-chart-options') || '{}',
@@ -457,7 +460,7 @@ describe('OverviewChart', () => {
 
     test('uses correct axis label formatter for HOUR increment', () => {
       // Test with non-DAY increment
-      render(<OverviewChart {...defaultProps} timeIncrement='HOUR' />);
+      render(<OverviewChart {...defaultProps} timeIncrement={HOUR} />);
       const lineChart = screen.getByTestId('line-chart');
       const chartOptions = JSON.parse(
         lineChart.getAttribute('data-chart-options') || '{}',
@@ -494,7 +497,7 @@ describe('OverviewChart', () => {
     });
 
     test('shows stacked-line button as active when stacked-line type selected', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-line', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-line', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -504,7 +507,7 @@ describe('OverviewChart', () => {
     });
 
     test('shows stacked-bar button as active when stacked-bar type selected', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-bar', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-bar', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -554,7 +557,7 @@ describe('OverviewChart', () => {
 
   describe('Error Handling', () => {
     test('handles empty overview data gracefully', () => {
-      render(<OverviewChart {...defaultProps} overviewData={[]} />);
+      render(<OverviewChart {...defaultProps} overviewData={toSearch([])} />);
 
       expect(screen.getByTestId('line-chart')).toBeInTheDocument();
     });
@@ -595,11 +598,11 @@ describe('OverviewChart', () => {
       render(<OverviewChart {...defaultProps} />);
 
       expect(parseSearchReturn).toHaveBeenCalledWith(
-        mockSitesData['Site Alpha'].timeSeries,
+        mockSitesData['Site Alpha']!.timeSeries,
         '1m',
       );
       expect(parseSearchReturn).toHaveBeenCalledWith(
-        mockSitesData['Site Beta'].timeSeries,
+        mockSitesData['Site Beta']!.timeSeries,
         '1m',
       );
     });
@@ -626,7 +629,7 @@ describe('OverviewChart', () => {
     });
 
     test('configures tooltip callbacks correctly for stacked charts', () => {
-      (useStickyState as vi.Mock).mockReturnValue(['stacked-line', vi.fn()]);
+      vi.mocked(useStickyState).mockReturnValue(['stacked-line', vi.fn()]);
 
       render(<OverviewChart {...defaultProps} />);
 
@@ -649,12 +652,12 @@ describe('OverviewChart', () => {
     test('updates data when overviewData prop changes', () => {
       const { rerender } = render(<OverviewChart {...defaultProps} />);
 
-      const newOverviewData: ChartData[] = [
+      const newOverviewData = toSearch([
         { date: Date.now() - 1800000, values: 25 },
         { date: Date.now(), values: 30 },
-      ];
+      ]);
 
-      (parseAndCondenseStackedTimeSeriesData as vi.Mock).mockClear();
+      vi.mocked(parseAndCondenseStackedTimeSeriesData).mockClear();
 
       rerender(
         <OverviewChart {...defaultProps} overviewData={newOverviewData} />,
@@ -669,10 +672,10 @@ describe('OverviewChart', () => {
     test('handles rapid prop updates gracefully', () => {
       const { rerender } = render(<OverviewChart {...defaultProps} />);
 
-      const updates: ChartData[][] = [
-        [{ date: Date.now() - 1800000, values: 25 }],
-        [{ date: Date.now() - 900000, values: 30 }],
-        [{ date: Date.now(), values: 35 }],
+      const updates = [
+        toSearch([{ date: Date.now() - 1800000, values: 25 }]),
+        toSearch([{ date: Date.now() - 900000, values: 30 }]),
+        toSearch([{ date: Date.now(), values: 35 }]),
       ];
 
       updates.forEach((data) => {
@@ -685,7 +688,7 @@ describe('OverviewChart', () => {
 
   describe('Performance Optimizations', () => {
     test('does not reprocess data when overviewData is null', () => {
-      (parseAndCondenseStackedTimeSeriesData as vi.Mock).mockClear();
+      vi.mocked(parseAndCondenseStackedTimeSeriesData).mockClear();
 
       render(<OverviewChart {...defaultProps} overviewData={null} />);
 

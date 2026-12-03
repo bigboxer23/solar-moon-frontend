@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 
 import SiteDetailsGraph from '../../../../components/views/site-details/SiteDetailsGraph';
+import type { StackedChartDataPoint } from '../../../../types/chart';
+import type { Device } from '../../../../types/models';
 import {
   getDisplayName,
   maybeSetTimeWindow,
@@ -11,7 +14,15 @@ import {
 
 // Mock react-chartjs-2 components
 vi.mock('react-chartjs-2', () => ({
-  Line: ({ data, options, plugins }) => (
+  Line: ({
+    data,
+    options,
+    plugins,
+  }: {
+    data: unknown;
+    options: unknown;
+    plugins: unknown;
+  }) => (
     <div
       data-chart-data={JSON.stringify(data)}
       data-chart-options={JSON.stringify(options)}
@@ -21,7 +32,15 @@ vi.mock('react-chartjs-2', () => ({
       Mocked Line Chart
     </div>
   ),
-  Bar: ({ data, options, plugins }) => (
+  Bar: ({
+    data,
+    options,
+    plugins,
+  }: {
+    data: unknown;
+    options: unknown;
+    plugins: unknown;
+  }) => (
     <div
       data-chart-data={JSON.stringify(data)}
       data-chart-options={JSON.stringify(options)}
@@ -35,7 +54,7 @@ vi.mock('react-chartjs-2', () => ({
 
 // Mock external dependencies
 vi.mock('../../../../services/search', () => ({
-  DAY: 'DAY',
+  DAY: 24 * 60 * 60 * 1000,
   GROUPED_BAR: 'GROUPED_BAR',
 }));
 
@@ -43,18 +62,19 @@ vi.mock('../../../../utils/Utils', () => ({
   formatXAxisLabels: vi.fn(),
   formatXAxisLabelsDay: vi.fn(),
   getDisplayName: vi.fn(
-    (device) => device.name || device.deviceName || 'Unknown',
+    (device: { name?: string; deviceName?: string }) =>
+      device.name || device.deviceName || 'Unknown',
   ),
-  getFormattedTime: vi.fn((timestamp) =>
+  getFormattedTime: vi.fn((timestamp: number) =>
     new Date(timestamp).toLocaleTimeString(),
   ),
   maybeSetTimeWindow: vi.fn(),
-  roundTwoDigit: vi.fn((num) => Math.round(num * 100) / 100),
+  roundTwoDigit: vi.fn((num: number) => Math.round(num * 100) / 100),
   timeLabel: vi.fn(
-    (startDate, timeIncrement) => `${startDate}-${timeIncrement}`,
+    (startDate: Date, timeIncrement: number) => `${startDate}-${timeIncrement}`,
   ),
-  truncate: vi.fn((str, len) =>
-    str?.length > len ? `${str.substring(0, len)}...` : str,
+  truncate: vi.fn((str: string, len: number) =>
+    str.length > len ? `${str.substring(0, len)}...` : str,
   ),
 }));
 
@@ -78,11 +98,11 @@ vi.mock('react-icons/md', () => ({
 
 // Mock classnames
 vi.mock('classnames', () => {
-  const classNames = function (...classes) {
+  const classNames = function (...classes: unknown[]) {
     return classes
       .filter(Boolean)
       .map((cls) => {
-        if (typeof cls === 'object') {
+        if (cls && typeof cls === 'object') {
           // Handle conditional classes like { 'bg-gray-300': true }
           return Object.entries(cls)
             .filter(([_, condition]) => condition)
@@ -96,20 +116,47 @@ vi.mock('classnames', () => {
   return { default: classNames };
 });
 
+const HOUR = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR;
+
 describe('SiteDetailsGraph', () => {
-  const mockGraphData = [
-    { name: 'Device A', date: Date.now() - 3600000, avg: 10 },
-    { name: 'Device A', date: Date.now() - 1800000, avg: 15 },
-    { name: 'Device A', date: Date.now(), avg: 20 },
-    { name: 'Device B', date: Date.now() - 3600000, avg: 5 },
-    { name: 'Device B', date: Date.now() - 1800000, avg: 8 },
-    { name: 'Device B', date: Date.now(), avg: 12 },
-    { name: 'Site Overview', date: Date.now() - 3600000, avg: 25 },
-    { name: 'Site Overview', date: Date.now() - 1800000, avg: 30 },
-    { name: 'Site Overview', date: Date.now(), avg: 35 },
+  const mockGraphData: StackedChartDataPoint[] = [
+    {
+      name: 'Device A',
+      date: new Date(Date.now() - 3600000).toISOString(),
+      avg: 10,
+    },
+    {
+      name: 'Device A',
+      date: new Date(Date.now() - 1800000).toISOString(),
+      avg: 15,
+    },
+    { name: 'Device A', date: new Date().toISOString(), avg: 20 },
+    {
+      name: 'Device B',
+      date: new Date(Date.now() - 3600000).toISOString(),
+      avg: 5,
+    },
+    {
+      name: 'Device B',
+      date: new Date(Date.now() - 1800000).toISOString(),
+      avg: 8,
+    },
+    { name: 'Device B', date: new Date().toISOString(), avg: 12 },
+    {
+      name: 'Site Overview',
+      date: new Date(Date.now() - 3600000).toISOString(),
+      avg: 25,
+    },
+    {
+      name: 'Site Overview',
+      date: new Date(Date.now() - 1800000).toISOString(),
+      avg: 30,
+    },
+    { name: 'Site Overview', date: new Date().toISOString(), avg: 35 },
   ];
 
-  const mockDevices = [
+  const mockDevices: Device[] = [
     {
       id: 'device-1',
       name: 'Device A',
@@ -130,12 +177,12 @@ describe('SiteDetailsGraph', () => {
     },
   ];
 
-  const defaultProps = {
+  const defaultProps: ComponentProps<typeof SiteDetailsGraph> = {
     graphData: mockGraphData,
     devices: mockDevices,
     graphType: 'bar',
     setGraphType: vi.fn(),
-    timeIncrement: 'HOUR',
+    timeIncrement: HOUR,
     setStartDate: vi.fn(),
     startDate: new Date(),
   };
@@ -147,7 +194,7 @@ describe('SiteDetailsGraph', () => {
   describe('Loading State', () => {
     test('returns empty div when no graph data', () => {
       const { container } = render(
-        <SiteDetailsGraph {...defaultProps} graphData={null} />,
+        <SiteDetailsGraph {...defaultProps} graphData={undefined} />,
       );
 
       const emptyDiv = container.querySelector('.SiteDetailsGraph');
@@ -293,7 +340,8 @@ describe('SiteDetailsGraph', () => {
     test('calls maybeSetTimeWindow with positive increment for next button when enabled', () => {
       render(<SiteDetailsGraph {...defaultProps} />);
 
-      const nextButton = screen.getByLabelText('next time period');
+      const nextButton =
+        screen.getByLabelText<HTMLButtonElement>('next time period');
       // Only test if button is not disabled
       if (!nextButton.disabled) {
         fireEvent.click(nextButton);
@@ -315,7 +363,7 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} graphType='bar' />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
       // Should include non-site devices only
       expect(chartData.datasets).toHaveLength(2);
@@ -327,7 +375,7 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} graphType='overview' />);
 
       const lineChart = screen.getByTestId('line-chart');
-      const chartData = JSON.parse(lineChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(lineChart.getAttribute('data-chart-data')!);
 
       // Should include site devices only
       expect(chartData.datasets).toHaveLength(1);
@@ -338,23 +386,23 @@ describe('SiteDetailsGraph', () => {
   describe('Chart Data Configuration', () => {
     test('passes correct dataset structure to charts', () => {
       // Ensure mocks return expected values
-      truncate.mockImplementation((str, len) =>
-        str?.length > len ? `${str.substring(0, len)}...` : str,
+      vi.mocked(truncate).mockImplementation((str, len) =>
+        str.length > len ? `${str.substring(0, len)}...` : str,
       );
-      getDisplayName.mockImplementation(
-        (device) => device.name || device.deviceName || 'Unknown',
+      vi.mocked(getDisplayName).mockImplementation(
+        (device) => device?.name || device?.deviceName || 'Unknown',
       );
 
       render(<SiteDetailsGraph {...defaultProps} />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
       expect(chartData).toHaveProperty('datasets');
       expect(chartData.datasets).toHaveLength(2);
 
       // Verify dataset properties
-      chartData.datasets.forEach((dataset) => {
+      chartData.datasets.forEach((dataset: Record<string, unknown>) => {
         expect(dataset).toHaveProperty('data');
         expect(dataset).toHaveProperty('fill', false);
         expect(dataset).toHaveProperty('categoryPercentage', 0.76);
@@ -373,9 +421,9 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} graphType='GROUPED_BAR' />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
-      chartData.datasets.forEach((dataset) => {
+      chartData.datasets.forEach((dataset: Record<string, unknown>) => {
         expect(dataset).toHaveProperty('skipNull', true);
         expect(dataset).toHaveProperty('clip');
         expect(dataset.clip).toEqual({
@@ -394,7 +442,7 @@ describe('SiteDetailsGraph', () => {
 
       const barChart = screen.getByTestId('bar-chart');
       const chartOptions = JSON.parse(
-        barChart.getAttribute('data-chart-options'),
+        barChart.getAttribute('data-chart-options')!,
       );
 
       expect(chartOptions.responsive).toBe(true);
@@ -412,7 +460,7 @@ describe('SiteDetailsGraph', () => {
 
       const barChart = screen.getByTestId('bar-chart');
       const chartOptions = JSON.parse(
-        barChart.getAttribute('data-chart-options'),
+        barChart.getAttribute('data-chart-options')!,
       );
 
       expect(chartOptions.scales.x.stacked).toBe(true);
@@ -427,7 +475,7 @@ describe('SiteDetailsGraph', () => {
 
       const barChart = screen.getByTestId('bar-chart');
       const chartOptions = JSON.parse(
-        barChart.getAttribute('data-chart-options'),
+        barChart.getAttribute('data-chart-options')!,
       );
 
       expect(chartOptions.scales.x.stacked).toBe(false);
@@ -435,19 +483,19 @@ describe('SiteDetailsGraph', () => {
     });
 
     test('uses correct axis label formatter for DAY increment', () => {
-      render(<SiteDetailsGraph {...defaultProps} timeIncrement='DAY' />);
+      render(<SiteDetailsGraph {...defaultProps} timeIncrement={DAY_MS} />);
       const barChart = screen.getByTestId('bar-chart');
       const chartOptions = JSON.parse(
-        barChart.getAttribute('data-chart-options'),
+        barChart.getAttribute('data-chart-options')!,
       );
       expect(chartOptions.scales.x.ticks).toBeDefined();
     });
 
     test('uses correct axis label formatter for HOUR increment', () => {
-      render(<SiteDetailsGraph {...defaultProps} timeIncrement='HOUR' />);
+      render(<SiteDetailsGraph {...defaultProps} timeIncrement={HOUR} />);
       const barChart = screen.getByTestId('bar-chart');
       const chartOptions = JSON.parse(
-        barChart.getAttribute('data-chart-options'),
+        barChart.getAttribute('data-chart-options')!,
       );
       expect(chartOptions.scales.x.ticks).toBeDefined();
     });
@@ -457,7 +505,7 @@ describe('SiteDetailsGraph', () => {
 
       const barChart = screen.getByTestId('bar-chart');
       const chartOptions = JSON.parse(
-        barChart.getAttribute('data-chart-options'),
+        barChart.getAttribute('data-chart-options')!,
       );
 
       const { tooltip } = chartOptions.plugins;
@@ -477,7 +525,7 @@ describe('SiteDetailsGraph', () => {
 
       const barChart = screen.getByTestId('bar-chart');
       const chartPlugins = JSON.parse(
-        barChart.getAttribute('data-chart-plugins'),
+        barChart.getAttribute('data-chart-plugins')!,
       );
 
       expect(chartPlugins).toHaveLength(1);
@@ -589,14 +637,14 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} devices={[]} />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
       expect(chartData.datasets).toHaveLength(0);
     });
 
     test('handles devices without required properties gracefully', () => {
-      const incompleteDevices = [
-        { id: 'device-1' }, // Missing name and deviceName
-        { id: 'device-2', name: 'Device B' },
+      const incompleteDevices: Device[] = [
+        { id: 'device-1', deviceName: '' }, // Missing name and deviceName
+        { id: 'device-2', name: 'Device B', deviceName: '' },
       ];
 
       render(
@@ -652,21 +700,26 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} graphType='bar' />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
       // Should have datasets for Device A and Device B
       expect(chartData.datasets).toHaveLength(2);
       // Each dataset should have filtered data for that specific device
-      chartData.datasets.forEach((dataset) => {
+      chartData.datasets.forEach((dataset: Record<string, unknown>) => {
         expect(dataset.data).toBeDefined();
       });
     });
 
     test('handles mixed device types correctly', () => {
-      const mixedDevices = [
-        { name: 'Device A', isSite: false },
-        { name: 'Site Overview', isSite: true },
-        { name: 'Device B', isSite: false },
+      const mixedDevices: Device[] = [
+        { id: 'a', name: 'Device A', deviceName: 'Device A', isSite: false },
+        {
+          id: 'site',
+          name: 'Site Overview',
+          deviceName: 'Site Overview',
+          isSite: true,
+        },
+        { id: 'b', name: 'Device B', deviceName: 'Device B', isSite: false },
       ];
 
       // Test overview mode - should only show site devices
@@ -678,7 +731,7 @@ describe('SiteDetailsGraph', () => {
         />,
       );
       const lineChart = screen.getByTestId('line-chart');
-      const chartData = JSON.parse(lineChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(lineChart.getAttribute('data-chart-data')!);
       expect(chartData.datasets).toHaveLength(1); // Only Site Overview
 
       // Test non-overview mode - should only show non-site devices
@@ -690,13 +743,13 @@ describe('SiteDetailsGraph', () => {
         />,
       );
       const barChart = screen.getByTestId('bar-chart');
-      const chartData2 = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData2 = JSON.parse(barChart.getAttribute('data-chart-data')!);
       expect(chartData2.datasets).toHaveLength(2); // Device A and Device B
     });
 
     test('handles data filtering with mismatched names gracefully', () => {
-      const mismatchedData = [
-        { name: 'Unknown Device', date: Date.now(), avg: 10 },
+      const mismatchedData: StackedChartDataPoint[] = [
+        { name: 'Unknown Device', date: new Date().toISOString(), avg: 10 },
       ];
 
       render(
@@ -708,7 +761,7 @@ describe('SiteDetailsGraph', () => {
       );
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
       // Should still have datasets for known devices, even with empty data
       expect(chartData.datasets).toHaveLength(2);
@@ -726,7 +779,7 @@ describe('SiteDetailsGraph', () => {
 
     test('maintains container structure for empty state', () => {
       const { container } = render(
-        <SiteDetailsGraph {...defaultProps} graphData={null} />,
+        <SiteDetailsGraph {...defaultProps} graphData={undefined} />,
       );
 
       const emptyContainer = container.querySelector('.SiteDetailsGraph');
@@ -756,16 +809,16 @@ describe('SiteDetailsGraph', () => {
 
   describe('Dataset Configuration Details', () => {
     test('configures dataset properties correctly for bar charts', () => {
-      getDisplayName.mockImplementation(
-        (device) => device.name || device.deviceName || 'Unknown',
+      vi.mocked(getDisplayName).mockImplementation(
+        (device) => device?.name || device?.deviceName || 'Unknown',
       );
 
       render(<SiteDetailsGraph {...defaultProps} graphType='bar' />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
-      chartData.datasets.forEach((dataset) => {
+      chartData.datasets.forEach((dataset: Record<string, unknown>) => {
         expect(dataset).toHaveProperty('fill', false);
         expect(dataset).toHaveProperty('categoryPercentage', 0.76);
         expect(dataset).toHaveProperty('barThickness', 'flex');
@@ -777,9 +830,9 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} graphType='bar' />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
-      chartData.datasets.forEach((dataset) => {
+      chartData.datasets.forEach((dataset: Record<string, unknown>) => {
         expect(dataset).not.toHaveProperty('skipNull');
         expect(dataset).not.toHaveProperty('clip');
       });
@@ -828,11 +881,11 @@ describe('SiteDetailsGraph', () => {
       render(<SiteDetailsGraph {...defaultProps} graphType='bar' />);
 
       const barChart = screen.getByTestId('bar-chart');
-      const chartData = JSON.parse(barChart.getAttribute('data-chart-data'));
+      const chartData = JSON.parse(barChart.getAttribute('data-chart-data')!);
 
       // Each dataset should represent data for a specific device
       expect(chartData.datasets).toHaveLength(2);
-      chartData.datasets.forEach((dataset, _index) => {
+      chartData.datasets.forEach((dataset: Record<string, unknown>) => {
         expect(dataset.data).toBeDefined();
         expect(Array.isArray(dataset.data)).toBe(true);
       });
@@ -841,7 +894,7 @@ describe('SiteDetailsGraph', () => {
 
   describe('Performance and Rendering', () => {
     test('renders efficiently with large device lists', () => {
-      const largeDeviceList = Array.from({ length: 20 }, (_, i) => ({
+      const largeDeviceList: Device[] = Array.from({ length: 20 }, (_, i) => ({
         id: `device-${i}`,
         name: `Device ${i}`,
         deviceName: `Device ${i}`,
@@ -850,8 +903,8 @@ describe('SiteDetailsGraph', () => {
 
       const largeGraphData = largeDeviceList.flatMap((device, _deviceIndex) =>
         Array.from({ length: 10 }, (_, i) => ({
-          name: device.name,
-          date: Date.now() - i * 3600000,
+          name: device.name ?? '',
+          date: new Date(Date.now() - i * 3600000).toISOString(),
           avg: Math.random() * 100,
         })),
       );

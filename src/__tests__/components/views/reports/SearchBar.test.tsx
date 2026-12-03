@@ -1,9 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
 import { vi } from 'vitest';
 
+import type Button from '../../../../components/common/Button';
+import type Dropdown from '../../../../components/common/Dropdown';
 // Import after all mocks are set up
 import SearchBar from '../../../../components/views/reports/SearchBar';
 import { ALL } from '../../../../services/search';
+import type { Device } from '../../../../types/models';
 import * as utils from '../../../../utils/Utils';
 
 // Mock services first to avoid ES module issues
@@ -21,9 +25,13 @@ vi.mock('@wojtekmaj/react-daterange-picker', () => {
   const MockDateRangePicker = function ({
     onChange,
     value,
-    _calendarIcon,
     clearIcon,
     className,
+  }: {
+    onChange: (value: [Date, Date] | null) => void;
+    value?: [Date | null, Date | null];
+    clearIcon?: ReactNode;
+    className?: string;
   }) {
     return (
       <div className={className} data-testid='date-range-picker'>
@@ -48,22 +56,27 @@ vi.mock('@wojtekmaj/react-daterange-picker', () => {
 });
 
 vi.mock('../../../../components/common/Dropdown', () => {
-  const MockDropdown = function ({ onChange, options, value, prefixLabel }) {
+  const MockDropdown = function ({
+    onChange,
+    options,
+    value,
+    prefixLabel,
+  }: ComponentProps<typeof Dropdown>) {
     return (
       <div data-testid={`dropdown-${prefixLabel?.toLowerCase()}`}>
         <select
           data-testid={`select-${prefixLabel?.toLowerCase()}`}
           onChange={(e) => {
-            const selectedOption = options?.find?.(
-              (opt) => opt?.value === e.target.value,
+            const selectedOption = options?.find(
+              (opt) => opt.value === e.target.value,
             ) || { value: e.target.value, label: e.target.value };
             onChange(selectedOption);
           }}
           value={value?.value || ''}
         >
           {(options || []).map((option) => (
-            <option key={option?.value || ''} value={option?.value || ''}>
-              {option?.label || ''}
+            <option key={option.value || ''} value={option.value || ''}>
+              {option.label || ''}
             </option>
           ))}
         </select>
@@ -74,11 +87,21 @@ vi.mock('../../../../components/common/Dropdown', () => {
 });
 
 vi.mock('../../../../components/common/Check', () => ({
-  Check: function MockCheck({ onClick, inputProps, label, name }) {
+  Check: function MockCheck({
+    onClick,
+    inputProps,
+    label,
+    name,
+  }: {
+    onClick?: () => void;
+    inputProps?: Record<string, unknown>;
+    label?: ReactNode;
+    name?: string;
+  }) {
     return (
       <div data-testid={`check-${name}`}>
         <input
-          checked={inputProps?.value || false}
+          checked={Boolean(inputProps?.value)}
           data-testid='checkbox'
           onChange={() => {}} // Add onChange to prevent React warning
           onClick={onClick}
@@ -91,13 +114,17 @@ vi.mock('../../../../components/common/Check', () => ({
 }));
 
 vi.mock('../../../../components/common/Button', () => {
-  const MockButton = function ({ children, onClick, disabled, variant, type }) {
+  const MockButton = function ({
+    children,
+    onClick,
+    disabled,
+    variant,
+  }: ComponentProps<typeof Button>) {
     return (
       <button
         data-testid={`button-${variant || 'default'}`}
         disabled={disabled}
         onClick={onClick}
-        type={type}
       >
         {children}
       </button>
@@ -114,11 +141,12 @@ vi.mock('../../../../components/common/Spinner', () => {
 });
 
 describe('SearchBar', () => {
-  const defaultProps = {
+  const defaultProps: ComponentProps<typeof SearchBar> = {
     devices: [
       {
         id: 'site1',
         name: 'Site 1',
+        deviceName: 'Site 1',
         disabled: false,
         siteId: 'site1',
         isSite: true,
@@ -126,6 +154,7 @@ describe('SearchBar', () => {
       {
         id: 'device1',
         name: 'Device 1',
+        deviceName: 'Device 1',
         disabled: false,
         siteId: 'site1',
         isSite: false,
@@ -133,6 +162,7 @@ describe('SearchBar', () => {
       {
         id: 'device2',
         name: 'Device 2',
+        deviceName: 'Device 2',
         disabled: true,
         siteId: 'site2',
         isSite: false,
@@ -156,14 +186,14 @@ describe('SearchBar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    utils.getDisplayName.mockImplementation(
+    vi.mocked(utils.getDisplayName).mockImplementation(
       (device) => device?.name || device?.deviceName || 'Unknown',
     );
-    utils.getRoundedTime.mockImplementation((isEnd, _period) => {
+    vi.mocked(utils.getRoundedTime).mockImplementation((isEnd, _period) => {
       if (isEnd) return new Date('2024-01-31');
       return new Date('2024-01-01');
     });
-    utils.sortDevices.mockImplementation((a, b) => {
+    vi.mocked(utils.sortDevices).mockImplementation((a, b) => {
       return (a.name || '').localeCompare(b.name || '');
     });
   });
@@ -176,7 +206,7 @@ describe('SearchBar', () => {
   });
 
   test('renders search form when search is active', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     expect(screen.getByTestId('date-range-picker')).toBeInTheDocument();
     expect(screen.getByTestId('dropdown-site')).toBeInTheDocument();
@@ -184,7 +214,7 @@ describe('SearchBar', () => {
   });
 
   test('calls setStart and setEnd when date changes', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     fireEvent.click(screen.getByTestId('change-date'));
 
@@ -193,7 +223,7 @@ describe('SearchBar', () => {
   });
 
   test('calls setSiteId when site changes', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     const siteSelect = screen.getByTestId('select-site');
     fireEvent.change(siteSelect, { target: { value: 'site1' } });
@@ -202,13 +232,13 @@ describe('SearchBar', () => {
   });
 
   test('renders error filter checkbox', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     expect(screen.getByTestId('checkbox')).toBeInTheDocument();
   });
 
   test('toggles filterErrors when checkbox is clicked', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     const checkbox = screen.getByTestId('checkbox');
     fireEvent.click(checkbox);
@@ -227,7 +257,7 @@ describe('SearchBar', () => {
   });
 
   test('resets search when reset button is clicked', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     const resetButton = screen.getByTestId('button-text');
     fireEvent.click(resetButton);
@@ -238,11 +268,11 @@ describe('SearchBar', () => {
   });
 
   test('handles date change with null value', () => {
-    utils.getRoundedTime
+    vi.mocked(utils.getRoundedTime)
       .mockReturnValueOnce(new Date('2024-01-01'))
       .mockReturnValueOnce(new Date('2024-01-31'));
 
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     fireEvent.click(screen.getByTestId('clear-date'));
 
@@ -253,7 +283,7 @@ describe('SearchBar', () => {
   });
 
   test('handles site dropdown change and resets device', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     const siteSelect = screen.getByTestId('select-site');
     fireEvent.change(siteSelect, { target: { value: 'site1' } });
@@ -263,7 +293,7 @@ describe('SearchBar', () => {
   });
 
   test('calls setDeviceId when device dropdown changes', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     const deviceSelect = screen.getByTestId('select-device');
     fireEvent.change(deviceSelect, { target: { value: 'device1' } });
@@ -272,7 +302,7 @@ describe('SearchBar', () => {
   });
 
   test('renders refresh button and handles click', () => {
-    render(<SearchBar {...defaultProps} searchActive={true} />);
+    render(<SearchBar {...defaultProps} />);
 
     const refreshButton = screen.getByTestId('button-icon');
     fireEvent.click(refreshButton);
@@ -281,18 +311,17 @@ describe('SearchBar', () => {
   });
 
   test('shows spinner when refresh is active', () => {
-    render(
-      <SearchBar {...defaultProps} refreshSearch={true} searchActive={true} />,
-    );
+    render(<SearchBar {...defaultProps} refreshSearch={true} />);
 
     expect(screen.getByTestId('spinner')).toBeInTheDocument();
   });
 
   test('filters devices by site when site is selected', () => {
-    const devicesWithSites = [
+    const devicesWithSites: Device[] = [
       {
         id: 'device1',
         name: 'Device 1',
+        deviceName: 'Device 1',
         siteId: 'site1',
         disabled: false,
         isSite: false,
@@ -300,6 +329,7 @@ describe('SearchBar', () => {
       {
         id: 'device2',
         name: 'Device 2',
+        deviceName: 'Device 2',
         siteId: 'site2',
         disabled: false,
         isSite: false,
@@ -307,6 +337,7 @@ describe('SearchBar', () => {
       {
         id: 'site1',
         name: 'Site 1',
+        deviceName: 'Site 1',
         siteId: 'site1',
         disabled: false,
         isSite: true,
@@ -314,12 +345,7 @@ describe('SearchBar', () => {
     ];
 
     render(
-      <SearchBar
-        {...defaultProps}
-        devices={devicesWithSites}
-        searchActive={true}
-        siteId='site1'
-      />,
+      <SearchBar {...defaultProps} devices={devicesWithSites} siteId='site1' />,
     );
 
     // Verify device dropdown is rendered (filtered options will be handled internally)
@@ -327,18 +353,24 @@ describe('SearchBar', () => {
   });
 
   test('renders disabled devices with opacity styling', () => {
-    const devicesWithDisabled = [
-      { id: 'device1', name: 'Device 1', disabled: false, siteId: 'site1' },
-      { id: 'device2', name: 'Device 2', disabled: true, siteId: 'site1' },
+    const devicesWithDisabled: Device[] = [
+      {
+        id: 'device1',
+        name: 'Device 1',
+        deviceName: 'Device 1',
+        disabled: false,
+        siteId: 'site1',
+      },
+      {
+        id: 'device2',
+        name: 'Device 2',
+        deviceName: 'Device 2',
+        disabled: true,
+        siteId: 'site1',
+      },
     ];
 
-    render(
-      <SearchBar
-        {...defaultProps}
-        devices={devicesWithDisabled}
-        searchActive={true}
-      />,
-    );
+    render(<SearchBar {...defaultProps} devices={devicesWithDisabled} />);
 
     expect(screen.getByTestId('dropdown-device')).toBeInTheDocument();
   });
