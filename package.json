@@ -92,7 +92,7 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-tailwindcss": "^4.4.0",
     "jsdom": "^30.1.2",
-    "prettier": "^3.9.9",
+    "prettier": "^3.10.2",
     "stylelint": "^18.1.0",
     "stylelint-prettier": "^5.1.0",
     "tailwindcss": "^4.3.5",
