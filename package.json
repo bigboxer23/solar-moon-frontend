@@ -26,7 +26,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "react-icons": "^5.7.0",
-    "react-intl": "^12.1.7",
+    "react-intl": "^12.2.3",
     "react-router": "^8.5.3",
     "react-select": "^5.10.2",
     "react-timezone-select": "^4.1.0",
